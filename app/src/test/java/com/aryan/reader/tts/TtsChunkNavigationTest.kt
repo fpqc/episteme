@@ -275,9 +275,9 @@ class TtsChunkNavigationTest {
     }
 
     @Test
-    fun `reader tts overlay only aligns small state to the trailing edge`() {
+    fun `mini and micro players share the trailing edge`() {
         assertEquals(0f, readerTtsOverlayAlignmentBias(ReaderTtsOverlaySize.LARGE), 0f)
-        assertEquals(0f, readerTtsOverlayAlignmentBias(ReaderTtsOverlaySize.MEDIUM), 0f)
+        assertEquals(1f, readerTtsOverlayAlignmentBias(ReaderTtsOverlaySize.MEDIUM), 0f)
         assertEquals(1f, readerTtsOverlayAlignmentBias(ReaderTtsOverlaySize.SMALL), 0f)
     }
 
