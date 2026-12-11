@@ -1015,6 +1015,17 @@ fun TtsOverlayControls(
         ttsController.setPlaybackParameters(rate, pitch)
     }
 
+    val locateButton: @Composable (Dp) -> Unit = { buttonSize ->
+        IconButton(onClick = onLocateCurrentChunk, modifier = Modifier.size(buttonSize)) {
+            Icon(
+                painterResource(R.drawable.pin_drop),
+                "Locate current chunk",
+                modifier = Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+
     Surface(
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -1063,6 +1074,7 @@ fun TtsOverlayControls(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    locateButton(36.dp)
                     Box(modifier = Modifier.size(36.dp), contentAlignment = Alignment.Center) {
                         FilledIconButton(
                             onClick = { if (ttsState.isPlaying) ttsController.pause() else ttsController.resume() },
@@ -1118,6 +1130,7 @@ fun TtsOverlayControls(
                         }
                     }
 
+                    locateButton(40.dp)
                     Spacer(Modifier.width(4.dp))
 
                     IconButton(
@@ -1335,14 +1348,7 @@ fun TtsOverlayControls(
                             Spacer(Modifier.weight(1f))
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                            IconButton(onClick = onLocateCurrentChunk, modifier = Modifier.size(36.dp)) {
-                                Icon(
-                                    painterResource(R.drawable.pin_drop),
-                                    "Locate current chunk",
-                                    modifier = Modifier.size(16.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+                            locateButton(40.dp)
                             IconButton(
                                 onClick = { onOverlaySizeChange(ReaderTtsOverlaySize.MEDIUM) },
                                 modifier = Modifier.size(36.dp)
