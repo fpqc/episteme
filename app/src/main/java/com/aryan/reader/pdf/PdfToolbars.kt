@@ -1,6 +1,7 @@
 // PdfToolbars.kt
 package com.aryan.reader.pdf
 
+import com.aryan.reader.shared.ui.SharedReaderIcons
 import com.aryan.reader.shared.ReaderTabKind
 import com.aryan.reader.shared.readerTabKind
 import com.aryan.reader.shared.ui.SharedMobilePdfJumpHistoryBar
@@ -300,7 +301,7 @@ internal fun PdfTopBar(
                                                 onClick = onShowToc,
                                                 enabled = !isTtsPlayingOrLoading
                                             ) {
-                                                Icon(Icons.Default.Menu, contentDescription = stringResource(R.string.content_desc_table_of_contents))
+                                                Icon(SharedReaderIcons.Chapters, contentDescription = stringResource(R.string.content_desc_table_of_contents))
                                             }
                                             PdfReaderTool.SEARCH -> TooltipIconButton(
                                                 text = stringResource(R.string.tooltip_search),
@@ -777,7 +778,7 @@ private fun HiddenPdfToolMenuItem(
                     modifier = Modifier.size(20.dp),
                     tint = if (isSliderActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                PdfReaderTool.TOC -> Icon(Icons.Default.Menu, contentDescription = null, modifier = Modifier.size(20.dp))
+                PdfReaderTool.TOC -> Icon(SharedReaderIcons.Chapters, contentDescription = null, modifier = Modifier.size(20.dp))
                 PdfReaderTool.SEARCH -> Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(20.dp))
                 PdfReaderTool.HIGHLIGHT_ALL -> {
                     if (isHighlightingLoading) CircularProgressIndicator(Modifier.size(20.dp))
@@ -972,7 +973,7 @@ fun PdfBottomBar(
                                 enabled = !isTtsPlayingOrLoading,
                                 modifier = Modifier.testTag("TocButton")
                             ) {
-                                Icon(Icons.Default.Menu, contentDescription = stringResource(R.string.content_desc_table_of_contents))
+                                Icon(SharedReaderIcons.Chapters, contentDescription = stringResource(R.string.content_desc_table_of_contents))
                             }
                             PdfReaderTool.SEARCH -> TooltipIconButton(
                                 text = stringResource(R.string.tooltip_search),

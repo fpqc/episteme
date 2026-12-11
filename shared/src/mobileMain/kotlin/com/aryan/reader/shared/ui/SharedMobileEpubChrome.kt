@@ -45,7 +45,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Pause
@@ -557,7 +556,7 @@ fun SharedMobileEpubTopBar(
                                 modifier = Modifier.testTag("EpubTopToc")
                                     .semantics { contentDescription = tocContentDescription }
                             ) {
-                                Icon(Icons.Default.Menu, contentDescription = null, tint = inactiveTint)
+                                Icon(SharedReaderIcons.Chapters, contentDescription = null, tint = inactiveTint)
                             }
                             ReaderTool.FORMAT -> SharedTooltipIconButton(
                                 text = formatText,
@@ -993,7 +992,7 @@ fun SharedMobileEpubBottomBar(
                             modifier = Modifier.testTag("EpubBottomToc")
                                 .semantics { contentDescription = tocContentDescription }
                         ) {
-                            Icon(Icons.Default.Menu, contentDescription = null, tint = inactiveTint)
+                            Icon(SharedReaderIcons.Chapters, contentDescription = null, tint = inactiveTint)
                         }
                         ReaderTool.FORMAT -> SharedTooltipIconButton(
                             text = formatText,

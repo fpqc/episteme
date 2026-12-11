@@ -127,6 +127,7 @@ fun SharedMobileEpubSlider(
     contentColor: Color,
     onPageSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    showBookPageCount: Boolean = false,
     leadingContent: @Composable () -> Unit = {},
     onScrubPositionChange: (Int?) -> Unit = {},
 ) {
@@ -141,7 +142,7 @@ fun SharedMobileEpubSlider(
     }
     // Android parity (EpubReaderPageSlider): bare bottom-chrome bar with
     // prev/next steppers flanking a ReaderMinimalSlider — no card surface,
-    // no page-count labels. Outer stacking padding stays caller-owned so the
+    // optional book page count. Outer stacking padding stays caller-owned so the
     // bar sits above the jump bar exactly like the benchmark.
     Box(
         modifier = modifier
@@ -214,6 +215,14 @@ fun SharedMobileEpubSlider(
                     contentDescription = readerString("desktop_next_page", "Next page"),
                     tint = contentColor.copy(alpha = if (pageIndex < pageCount - 1) 0.9f else 0.32f)
                 )
+            }
+            if (showBookPageCount) {
+                val bookPage = ReaderSpreadMath.pageNumberForSliderPosition(
+                    sliderValue.roundToInt().coerceIn(0, lastSliderPosition) + 1,
+                    pageCount,
+                    isTwoPageSpread,
+                )
+                Text("$bookPage/$pageCount", style = MaterialTheme.typography.labelMedium, color = contentColor)
             }
         }
     }
