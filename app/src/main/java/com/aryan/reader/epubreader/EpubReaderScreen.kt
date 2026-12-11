@@ -191,7 +191,6 @@ import com.aryan.reader.shared.ui.rememberAnimatedDpState
 import com.aryan.reader.shared.ui.DebugMarketingTheme
 import com.aryan.reader.shared.ui.DebugMarketingThemeState
 import com.aryan.reader.shared.ui.SharedAnnotationExportFormatDialog
-import com.aryan.reader.shared.ui.rememberSharedReaderClockTime
 import com.aryan.reader.shared.ui.sharedAnnotationExportFormatOptions
 import com.aryan.reader.data.CustomFontEntity
 import com.aryan.reader.epub.EpubBook
@@ -289,7 +288,6 @@ import com.aryan.reader.shared.ui.SharedMobileReaderRecoveryGate
 import com.aryan.reader.shared.ui.rememberReaderMotionPolicy
 import com.aryan.reader.shared.ui.SharedPerceptionLinesOverlay
 import com.aryan.reader.shared.ui.SharedPerceptionLinesSheet
-import com.aryan.reader.shared.ui.SharedReaderPageInfoBarRow
 import com.aryan.reader.shared.ui.SharedReaderPageInfoBarSidePadding
 import com.aryan.reader.shared.ui.sharedMobileEpubBottomChromePadding
 import com.aryan.reader.shared.ui.sharedMobileEpubMediaOverlayBottomPadding
@@ -5723,7 +5721,7 @@ fun EpubReaderHost(
                     } else {
                         0.dp
                     }
-                val readerClockTime = rememberSharedReaderClockTime()
+                var showingBookPages by rememberSaveable(bookId) { mutableStateOf(false) }
 
                 // Page Info Bar (Vertical)
                 AnimatedVisibility(
@@ -5748,13 +5746,7 @@ fun EpubReaderHost(
                             .height(pageInfoBarHeight)
                             .background(infoBarBgColor)
                             .then(activeTextureModifier)
-                            // The clock and the percentage are pinned to the very
-                            // edges, so they are the only parts of the reader that can
-                            // sit under a cutout or a gesture-nav pill, and the only
-                            // ones the corner curve can slice. The toolbar beside this
-                            // bar already takes navigationBars horizontally
-                            // (EpubReaderControls); safeDrawing adds the cutout on top
-                            // of that and is what iOS's bar uses too.
+                            // Keep both edge labels inside the system insets and rounded corners.
                             .windowInsetsPadding(
                                 WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
                             )
@@ -5773,8 +5765,7 @@ fun EpubReaderHost(
                         contentAlignment = Alignment.Center
                     ) {
                         val chapterTitle =
-                            chapters.getOrNull(currentChapterIndex)?.title?.trim()
-                                ?: "Chapter"
+                            footerChapterTitle(chapters.getOrNull(currentChapterIndex)?.title, currentChapterIndex)
 
                         val displayPageInfo = when {
                             isNativeVerticalMode && nativeVerticalDisplayPageInfo != null ->
@@ -5790,14 +5781,18 @@ fun EpubReaderHost(
                                 null
                             }
 
-                        SharedReaderPageInfoBarRow(
-                            clockText = readerClockTime,
-                            titleText = "$chapterTitle$displayPageInfo",
-                            progressText = progressText,
-                            color = effectiveText.copy(alpha = 0.8f),
-                            contentHeight = pageInfoBarContentHeight,
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        val pageText = when {
+                            !showingBookPages -> "$chapterTitle$displayPageInfo"
+                            isNativeVerticalMode && nativeVerticalTotalPages > 0 ->
+                                stringResource(R.string.epub_book_pages, (nativeVerticalCurrentPage + 1).toString(), nativeVerticalTotalPages)
+                            !isNativeVerticalMode && !isChapterParsing && currentScrollHeightValue > 0 && currentClientHeightValue > 0 ->
+                                webBookPageLabel(chapters, currentChapterIndex, currentPageInChapter, totalPagesInCurrentChapter,
+                                    configuration.screenWidthDp, currentClientHeightValue, format.currentFontSizeEm, format.currentLineHeight)
+                            else -> "—"
+                        }
+                        EpubPageInfoRow(pageText, progressText, effectiveText.copy(alpha = 0.8f), showingBookPages) {
+                            showingBookPages = !showingBookPages
+                        }
                     }
                 }
 
@@ -5843,10 +5838,15 @@ fun EpubReaderHost(
                         val bookPaginator = paginator as? BookPaginator
                         val chapterIndex = currentChapterInPaginatedMode
 
-                        val textToShow = if (bookPaginator != null && chapterIndex != null) {
+                        val textToShow = if (showingBookPages && totalBookPageCount() > 0) {
+                            val pages = currentSpreadBookPages()
+                            val first = currentSpreadFirstBookPage() + 1
+                            val last = (pages.lastOrNull()?.plus(1) ?: first)
+                            val position = if (first == last) "$first" else "$first–$last"
+                            stringResource(R.string.epub_book_pages, position, totalBookPageCount())
+                        } else if (bookPaginator != null && chapterIndex != null) {
                             val chapterTitle =
-                                chapters.getOrNull(chapterIndex)?.title?.trim()
-                                    ?: stringResource(R.string.chapter)
+                                footerChapterTitle(chapters.getOrNull(chapterIndex)?.title, chapterIndex)
                             val totalPagesInChapter = bookPaginator.chapterPageCounts[chapterIndex]
                             val chapterStartPage = bookPaginator.chapterStartPageIndices[chapterIndex]
 
@@ -5870,7 +5870,7 @@ fun EpubReaderHost(
                                 chapterTitle
                             }
                         } else {
-                            stringResource(R.string.page_number_of_total, currentSpreadFirstBookPage() + 1, totalBookPageCount())
+                            if (totalBookPageCount() > 0) stringResource(R.string.epub_book_pages, (currentSpreadFirstBookPage() + 1).toString(), totalBookPageCount()) else "—"
                         }
 
                         // Right-aligned Percentage
@@ -5909,14 +5909,9 @@ fun EpubReaderHost(
                             null
                         }
 
-                        SharedReaderPageInfoBarRow(
-                            clockText = readerClockTime,
-                            titleText = textToShow,
-                            progressText = progressText,
-                            color = effectiveText.copy(alpha = 0.8f),
-                            contentHeight = pageInfoBarContentHeight,
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        EpubPageInfoRow(textToShow, progressText, effectiveText.copy(alpha = 0.8f), showingBookPages) {
+                            showingBookPages = !showingBookPages
+                        }
                     }
                 }
 
