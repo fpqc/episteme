@@ -21,9 +21,9 @@ class ReaderTtsOverlayModelsTest {
     }
 
     @Test
-    fun `compact overlay is trailing while expanded states stay leading`() {
+    fun `mini and micro players share the trailing edge`() {
         assertEquals(0f, readerTtsOverlayAlignmentBias(ReaderTtsOverlaySize.LARGE))
-        assertEquals(0f, readerTtsOverlayAlignmentBias(ReaderTtsOverlaySize.MEDIUM))
+        assertEquals(1f, readerTtsOverlayAlignmentBias(ReaderTtsOverlaySize.MEDIUM))
         assertEquals(1f, readerTtsOverlayAlignmentBias(ReaderTtsOverlaySize.SMALL))
     }
 
