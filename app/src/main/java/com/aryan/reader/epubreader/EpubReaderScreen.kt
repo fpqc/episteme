@@ -291,7 +291,7 @@ import com.aryan.reader.shared.ui.SharedPerceptionLinesOverlay
 import com.aryan.reader.shared.ui.SharedPerceptionLinesSheet
 import com.aryan.reader.shared.ui.SharedReaderPageInfoBarRow
 import com.aryan.reader.shared.ui.SharedReaderPageInfoBarSidePadding
-import com.aryan.reader.shared.ui.sharedMobileEpubBottomChromePadding
+import com.aryan.reader.shared.ui.SharedReaderEpubBottomBarHeight
 import com.aryan.reader.shared.ui.sharedMobileEpubMediaOverlayBottomPadding
 import com.aryan.reader.shared.ui.sharedMobileEpubPageInfoBarContentHeight
 import com.aryan.reader.shared.ui.sharedMobileEpubPageInfoCornerClearance
@@ -755,6 +755,8 @@ fun EpubReaderHost(
     }
 
     val bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bottomBarTools = rememberEpubBottomTools(dictTools.hiddenTools, dictTools.toolOrder, dictTools.bottomTools)
+    val bottomChromePadding = bottomPadding + if (bottomBarTools.isEmpty()) 0.dp else SharedReaderEpubBottomBarHeight
     val roundedCornerBottomPadding = rememberBottomRoundedCornerPadding(view)
     val pageInfoCornerBottomPadding = roundedCornerBottomPadding.coerceAtMost(8.dp)
 
@@ -5719,7 +5721,7 @@ fun EpubReaderHost(
                     if (prefs.pageInfoPosition == PageInfoPosition.TOP && showBars) 55.dp else 0.dp
                 val pageInfoChromeBottomPadding =
                     if (prefs.pageInfoPosition == PageInfoPosition.BOTTOM && showBars) {
-                        bottomPadding + 45.dp + if (isEpubJumpHistoryVisible) 40.dp else 0.dp
+                        bottomChromePadding + if (isEpubJumpHistoryVisible) 40.dp else 0.dp
                     } else {
                         0.dp
                     }
@@ -5934,7 +5936,7 @@ fun EpubReaderHost(
                     EpubReaderSearchOverlay(
                         searchState = searchState,
                         onNavigateResult = { index -> navigateToSearchResult(index) },
-                        bottomPadding = bottomPadding,
+                        bottomChromePadding = bottomChromePadding,
                     )
                 }
 
@@ -6252,7 +6254,7 @@ fun EpubReaderHost(
                 )
 
                 val autoScrollPadding = rememberAnimatedDpState(
-                    targetValue = if (showBars) (bottomPadding + 45.dp + 16.dp) else 32.dp,
+                    targetValue = if (showBars) (bottomChromePadding + 16.dp) else 32.dp,
                     durationMillis = motionPolicy.durationMillis(200),
                 )
 
@@ -6263,7 +6265,7 @@ fun EpubReaderHost(
                 )
 
                 val ttsOverlayPadding = rememberAnimatedDpState(
-                    targetValue = if (showBars) (bottomPadding + 45.dp + 16.dp) else 32.dp,
+                    targetValue = if (showBars) (bottomChromePadding + 16.dp) else 32.dp,
                     durationMillis = motionPolicy.durationMillis(200),
                 )
 
@@ -6273,7 +6275,7 @@ fun EpubReaderHost(
                 // painted over the card's lower ~24dp.
                 val mediaOverlayBottomPadding = rememberAnimatedDpState(
                     targetValue = sharedMobileEpubMediaOverlayBottomPadding(
-                        bottomChromePadding = sharedMobileEpubBottomChromePadding(bottomPadding),
+                        bottomChromePadding = bottomChromePadding,
                         // Same condition the page info bar itself uses to sit at the bottom, so the
                         // reserve and the thing it reserves for can never disagree.
                         pageInfoReserve = if (
@@ -6530,7 +6532,7 @@ fun EpubReaderHost(
                 EpubJumpHistoryBar(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(bottom = bottomPadding + 45.dp),
+                        .padding(bottom = bottomChromePadding),
                     showStandardBars = showBars,
                     searchStateActive = searchState.isSearchActive,
                     backLabel = epubJumpBackLabel,
@@ -6557,7 +6559,7 @@ fun EpubReaderHost(
                         .padding(
                             start = 12.dp,
                             end = 12.dp,
-                            bottom = bottomPadding + if (showBars) 57.dp else 12.dp,
+                            bottom = (if (showBars) bottomChromePadding else bottomPadding) + 12.dp,
                         ),
                 )
 
@@ -6565,9 +6567,7 @@ fun EpubReaderHost(
                 EpubReaderBottomBar(
                     isVisible = showBars,
                     isTtsSessionActive = isTtsSessionActive,
-                    hiddenTools = dictTools.hiddenTools,
-                    toolOrder = dictTools.toolOrder,
-                    bottomTools = dictTools.bottomTools,
+                    tools = bottomBarTools,
                     isSliderActive = isPageSliderVisible,
                     onOpenAiHub = { showAiHubSheet = true },
                     onOpenDictionarySettings = { dictTools.showDictionarySettingsSheet = true },
@@ -6837,7 +6837,7 @@ fun EpubReaderHost(
                     nativeVerticalTotalPages = nativeVerticalTotalPages,
                     clientHeightPx = currentClientHeightValue,
                     webViewRefForTts = webViewRefForTts,
-                    bottomPadding = bottomPadding,
+                    bottomChromePadding = bottomChromePadding,
                     isJumpHistoryVisible = isEpubJumpHistoryVisible,
                     isPageInfoVisible = isPageInfoVisible,
                     pageInfoPosition = prefs.pageInfoPosition,
