@@ -286,6 +286,7 @@ internal fun EpubFootnoteNavigationSheet(
 
 @Composable
 internal fun EpubReaderPageSliderLayer(
+    onOpenChapters: () -> Unit,
     navigation: EpubReaderNavigationState,
     scope: CoroutineScope,
     isVisible: Boolean,
@@ -319,6 +320,7 @@ internal fun EpubReaderPageSliderLayer(
     // re-key the widget's internal value every frame and make the thumb stutter.
     var scrubStep by remember { mutableStateOf<Int?>(null) }
     EpubReaderPageSlider(
+        onOpenChapters = onOpenChapters,
         isVisible = isVisible,
         totalPages = totalPages,
         sliderCurrentPage = navigation.sliderCurrentPage,

@@ -927,6 +927,11 @@ fun EpubReaderHost(
     }
 
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val openChapters: () -> Unit = {
+        scope.launch {
+            if (motionPolicy.animationsEnabled) drawerState.open() else drawerState.snapTo(DrawerValue.Open)
+        }
+    }
     // A reflowed PDF is a reading mode of a fixed-layout document, not a book of its own: neither
     // the drawer nor the tab strip may offer or own a text tab while one is open.
     val reflowSession = uiState.selectedBookId?.isDerivedReflowBookId() == true
@@ -6212,11 +6217,7 @@ fun EpubReaderHost(
                     perceptionLinesVisible = perceptionLines.enabled,
                     onOpenAiHub = { showAiHubSheet = true },
                     onOpenSlider = ::toggleEpubPageSlider,
-                    onOpenDrawer = {
-                        scope.launch {
-                            if (motionPolicy.animationsEnabled) drawerState.open() else drawerState.snapTo(DrawerValue.Open)
-                        }
-                    },
+                    onOpenDrawer = openChapters,
                     onToggleFormat = {
                         navigation.showFormatAdjustmentBars = !navigation.showFormatAdjustmentBars
                         if (navigation.showFormatAdjustmentBars) {
@@ -6574,11 +6575,7 @@ fun EpubReaderHost(
                     onOpenThemeSettings = { showThemePanel = true },
                     onOpenBrightness = { showBrightnessSheet = true },
                     onOpenSlider = ::toggleEpubPageSlider,
-                    onOpenDrawer = {
-                        scope.launch {
-                            if (motionPolicy.animationsEnabled) drawerState.open() else drawerState.snapTo(DrawerValue.Open)
-                        }
-                    },
+                    onOpenDrawer = openChapters,
                     onOpenScreenOrientation = { prefs.showScreenOrientationSheet = true },
                     onOpenPerceptionLines = { showPerceptionLinesSheet = true },
                     perceptionLinesVisible = perceptionLines.enabled,
@@ -6822,6 +6819,7 @@ fun EpubReaderHost(
                 )
 
                 EpubReaderPageSliderLayer(
+                    onOpenChapters = openChapters,
                     navigation = navigation,
                     scope = scope,
                     isVisible = epubSliderChromeVisible,

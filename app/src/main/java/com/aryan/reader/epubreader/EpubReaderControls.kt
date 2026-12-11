@@ -634,6 +634,7 @@ fun EpubReaderBottomBar(
  */
 @Composable
 fun EpubReaderPageSlider(
+    onOpenChapters: () -> Unit,
     isVisible: Boolean,
     totalPages: Int,
     sliderCurrentPage: Float,
@@ -673,6 +674,15 @@ fun EpubReaderPageSlider(
         modifier = modifier
     ) {
         SharedMobileEpubSlider(
+            leadingContent = {
+                IconButton(onClick = onOpenChapters, modifier = Modifier.size(40.dp)) {
+                    Icon(
+                        Icons.Default.Menu,
+                        contentDescription = stringResource(R.string.content_desc_chapters_menu),
+                        tint = if (contentColor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else contentColor,
+                    )
+                }
+            },
             pageIndex = current.pageIndex,
             pageCount = current.pageCount,
             isTwoPageSpread = isTwoPageSpread,
