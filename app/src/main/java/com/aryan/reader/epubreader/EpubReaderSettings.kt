@@ -156,6 +156,7 @@ private const val FONT_WEIGHT_KEY = "reader_font_weight"
 private const val LETTER_SPACING_KEY = "reader_letter_spacing"
 private const val TAP_TO_NAVIGATE_ENABLED_KEY = "tap_to_navigate_enabled"
 private const val VOLUME_SCROLL_ENABLED_KEY = "volume_scroll_enabled"
+private const val READ_ALOUD_SYNC_KEY = "read_aloud_sync"
 private const val SYSTEM_UI_MODE_KEY = "reader_system_ui_mode"
 private const val PAGE_INFO_MODE_KEY = "reader_page_info_mode"
 private const val PAGE_INFO_POSITION_KEY = "reader_page_info_position"
@@ -339,6 +340,15 @@ fun saveLocalReaderSettings(
         putFloat(LOCAL_LETTER_SPACING_PREFIX + bookId, letterSpacing)
         putFloat(LOCAL_SPREAD_GAP_PREFIX + bookId, spreadGapDp)
     }
+}
+
+internal fun loadReadAloudSync(context: Context): Boolean =
+    context.getSharedPreferences(SETTINGS_PREFS_NAME, Context.MODE_PRIVATE)
+        .getBoolean(READ_ALOUD_SYNC_KEY, false)
+
+internal fun saveReadAloudSync(context: Context, enabled: Boolean) {
+    context.getSharedPreferences(SETTINGS_PREFS_NAME, Context.MODE_PRIVATE)
+        .edit { putBoolean(READ_ALOUD_SYNC_KEY, enabled) }
 }
 
 fun saveSystemUiMode(context: Context, mode: SystemUiMode) {
