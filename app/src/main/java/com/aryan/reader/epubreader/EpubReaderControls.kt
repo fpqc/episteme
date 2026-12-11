@@ -1280,6 +1280,28 @@ fun TtsOverlayControls(
 
                         Spacer(Modifier.width(8.dp))
 
+                        IconButton(
+                            onClick = { onOverlaySizeChange(ReaderTtsOverlaySize.MEDIUM) },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.KeyboardArrowDown,
+                                stringResource(R.string.content_desc_collapse),
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        IconButton(
+                            onClick = { onOverlaySizeChange(ReaderTtsOverlaySize.SMALL) },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.KeyboardArrowRight,
+                                stringResource(R.string.content_desc_collapse),
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         IconButton(onClick = onClose, modifier = Modifier.size(40.dp)) {
                             Icon(Icons.Default.Close, stringResource(R.string.content_desc_stop_tts), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
                         }
@@ -1347,31 +1369,7 @@ fun TtsOverlayControls(
                         } else {
                             Spacer(Modifier.weight(1f))
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                            locateButton(40.dp)
-                            IconButton(
-                                onClick = { onOverlaySizeChange(ReaderTtsOverlaySize.MEDIUM) },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(
-                                    Icons.Default.KeyboardArrowDown,
-                                    stringResource(R.string.content_desc_collapse),
-                                    modifier = Modifier.size(16.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            IconButton(
-                                onClick = { onOverlaySizeChange(ReaderTtsOverlaySize.SMALL) },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(
-                                    Icons.Default.KeyboardArrowRight,
-                                    stringResource(R.string.content_desc_collapse),
-                                    modifier = Modifier.size(16.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
+                        locateButton(40.dp)
                     }
 
                     Spacer(Modifier.height(8.dp))
