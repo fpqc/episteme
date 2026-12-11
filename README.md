@@ -14,7 +14,7 @@ Both demos were recorded in the Android reader on a Pixel 11 Pro XL using *Notes
 
 | Paginated EPUB overview | Play Books Style page turn |
 | --- | --- |
-| [![Page overview with neighboring previews](docs/demos/page-overview.jpg)](docs/demos/page-overview.webm?raw=1) | [![A page curling under the reader’s finger](docs/demos/play-books-page-turn.jpg)](docs/demos/play-books-page-turn.webm?raw=1) |
+| [![Page overview with neighboring previews](docs/demos/page-overview.gif)](docs/demos/page-overview.webm?raw=1) | [![A page curling under the reader’s finger](docs/demos/play-books-page-turn.gif)](docs/demos/play-books-page-turn.webm?raw=1) |
 | Tap the middle of the page, swipe through the previews, then tap a preview to read there. [Watch the overview (WebM)](docs/demos/page-overview.webm?raw=1) | Choose **Play Books Style** in **Visual Options → Page turn style**, then drag from the side to roll the page over. [Watch the page turn (WebM)](docs/demos/play-books-page-turn.webm?raw=1) |
 
 Doxa also adds Read Aloud Sync. Turn it on to resume speech at the first visible words after a manual page turn.
