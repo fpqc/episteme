@@ -34,7 +34,6 @@ import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Psychology
@@ -1184,7 +1183,7 @@ private fun ReaderWorkspaceTopChrome(
                     onClick = onToggleLeftPanel,
                     modifier = Modifier.size(36.dp)
                 ) {
-                    Icon(Icons.Default.Menu, contentDescription = navigationTooltip)
+                    Icon(SharedReaderIcons.Chapters, contentDescription = navigationTooltip)
                 }
             }
             Column(Modifier.weight(1f)) {
