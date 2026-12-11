@@ -20,7 +20,7 @@ enum class ReaderTtsOverlaySize {
  * the trailing side so it leaves more reading area unobstructed.
  */
 fun readerTtsOverlayAlignmentBias(size: ReaderTtsOverlaySize): Float =
-    if (size == ReaderTtsOverlaySize.SMALL) 1f else 0f
+    if (size == ReaderTtsOverlaySize.LARGE) 0f else 1f
 
 fun readerTtsOverlayAlternativeSizes(size: ReaderTtsOverlaySize): List<ReaderTtsOverlaySize> =
     ReaderTtsOverlaySize.entries.filter { it != size }

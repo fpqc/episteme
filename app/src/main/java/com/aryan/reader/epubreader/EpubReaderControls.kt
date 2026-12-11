@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
@@ -104,6 +103,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -1035,6 +1035,41 @@ fun TtsOverlayControls(
         ttsController.setPlaybackParameters(rate, pitch)
     }
 
+    val locateButton: @Composable (Dp) -> Unit = { buttonSize ->
+        Box(
+            modifier = Modifier.size(buttonSize).clip(CircleShape).combinedClickable(
+                role = Role.Button,
+                onClick = onLocateCurrentChunk,
+                onLongClickLabel = stringResource(R.string.tts_toggle_page_sync),
+                onLongClick = onSyncChange?.let { toggle -> { toggle(!syncEnabled) } }
+            ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painterResource(R.drawable.pin_drop),
+                stringResource(R.string.tts_locate_chunk),
+                modifier = Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (syncEnabled && onSyncChange != null) {
+                Icon(
+                    painterResource(R.drawable.sync),
+                    contentDescription = null,
+                    modifier = Modifier.align(Alignment.TopEnd).offset(x = (-3).dp, y = 3.dp)
+                        .size(16.dp).background(MaterialTheme.colorScheme.primary, CircleShape)
+                        .padding(2.dp),
+                    tint = MaterialTheme.colorScheme.onPrimary
+                )
+            }
+        }
+    }
+
+    val typography = MaterialTheme.typography
+    val compactHeight = with(LocalDensity.current) {
+        maxOf(64.dp, typography.labelLarge.lineHeight.toDp() + typography.labelSmall.lineHeight.toDp() + 28.dp)
+    }
+    val compactRow = Modifier.height(compactHeight).padding(8.dp)
+
     Surface(
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -1042,11 +1077,11 @@ fun TtsOverlayControls(
         shadowElevation = 0.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f)),
         modifier = modifier
-            .widthIn(max = if (overlaySize == ReaderTtsOverlaySize.MEDIUM) 560.dp else 400.dp)
-            .then(if (readerMotionPolicy.reduceMotion) Modifier else Modifier.animateContentSize())
+            .then(if (readerMotionPolicy.reduceMotion) Modifier else Modifier.animateContentSize(alignment = Alignment.BottomEnd))
     ) {
         AnimatedContent(
             targetState = overlaySize,
+            contentAlignment = Alignment.BottomEnd,
             transitionSpec = {
                 if (readerMotionPolicy.reduceMotion) {
                     androidx.compose.animation.EnterTransition.None togetherWith
@@ -1059,30 +1094,11 @@ fun TtsOverlayControls(
         ) { size ->
             if (size == ReaderTtsOverlaySize.SMALL) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
+                    modifier = compactRow,
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    IconButton(
-                        onClick = { onOverlaySizeChange(ReaderTtsOverlaySize.LARGE) },
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            Icons.Default.KeyboardArrowUp,
-                            stringResource(R.string.content_desc_expand),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    IconButton(
-                        onClick = { onOverlaySizeChange(ReaderTtsOverlaySize.MEDIUM) },
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            Icons.Default.KeyboardArrowLeft,
-                            stringResource(R.string.content_desc_expand),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    locateButton(36.dp)
                     Box(modifier = Modifier.size(36.dp), contentAlignment = Alignment.Center) {
                         FilledIconButton(
                             onClick = onTogglePlayback,
@@ -1104,13 +1120,11 @@ fun TtsOverlayControls(
                             strokeWidth = 2.dp
                         )
                     }
+                    CompactPlayerSizeButtons(size, onOverlaySizeChange)
                 }
             } else if (size == ReaderTtsOverlaySize.MEDIUM) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 64.dp)
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().then(compactRow),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(
@@ -1138,6 +1152,7 @@ fun TtsOverlayControls(
                         }
                     }
 
+                    locateButton(40.dp)
                     Spacer(Modifier.width(4.dp))
 
                     IconButton(
@@ -1188,33 +1203,10 @@ fun TtsOverlayControls(
                         )
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
-                        IconButton(
-                            onClick = { onOverlaySizeChange(ReaderTtsOverlaySize.LARGE) },
-                            modifier = Modifier.size(34.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.KeyboardArrowUp,
-                                contentDescription = stringResource(R.string.content_desc_expand),
-                                modifier = Modifier.size(22.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        IconButton(
-                            onClick = { onOverlaySizeChange(ReaderTtsOverlaySize.SMALL) },
-                            modifier = Modifier.size(34.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.KeyboardArrowRight,
-                                contentDescription = stringResource(R.string.content_desc_collapse),
-                                modifier = Modifier.size(22.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+                    CompactPlayerSizeButtons(size, onOverlaySizeChange)
                 }
             } else {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Column(modifier = Modifier.widthIn(max = 400.dp).padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1287,6 +1279,28 @@ fun TtsOverlayControls(
 
                         Spacer(Modifier.width(8.dp))
 
+                        IconButton(
+                            onClick = { onOverlaySizeChange(ReaderTtsOverlaySize.MEDIUM) },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.KeyboardArrowDown,
+                                stringResource(R.string.content_desc_collapse),
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        IconButton(
+                            onClick = { onOverlaySizeChange(ReaderTtsOverlaySize.SMALL) },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.KeyboardArrowRight,
+                                stringResource(R.string.content_desc_collapse),
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         IconButton(onClick = onClose, modifier = Modifier.size(40.dp)) {
                             Icon(Icons.Default.Close, stringResource(R.string.content_desc_stop_tts), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
                         }
@@ -1354,56 +1368,7 @@ fun TtsOverlayControls(
                         } else {
                             Spacer(Modifier.weight(1f))
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Box(
-                                modifier = Modifier.size(40.dp).clip(CircleShape).combinedClickable(
-                                    role = Role.Button,
-                                    onClick = onLocateCurrentChunk,
-                                    onLongClickLabel = stringResource(R.string.tts_toggle_page_sync),
-                                    onLongClick = onSyncChange?.let { toggle -> { toggle(!syncEnabled) } }
-                                ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    painterResource(R.drawable.pin_drop),
-                                    stringResource(R.string.tts_locate_chunk),
-                                    modifier = Modifier.size(16.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                if (syncEnabled && onSyncChange != null) {
-                                    Icon(
-                                        painterResource(R.drawable.sync),
-                                        contentDescription = null,
-                                        modifier = Modifier.align(Alignment.TopEnd).offset(x = (-3).dp, y = 3.dp)
-                                            .size(16.dp).background(MaterialTheme.colorScheme.primary, CircleShape)
-                                            .padding(2.dp),
-                                        tint = MaterialTheme.colorScheme.onPrimary
-                                    )
-                                }
-                            }
-                            IconButton(
-                                onClick = { onOverlaySizeChange(ReaderTtsOverlaySize.MEDIUM) },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(
-                                    Icons.Default.KeyboardArrowDown,
-                                    stringResource(R.string.content_desc_collapse),
-                                    modifier = Modifier.size(16.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            IconButton(
-                                onClick = { onOverlaySizeChange(ReaderTtsOverlaySize.SMALL) },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(
-                                    Icons.Default.KeyboardArrowRight,
-                                    stringResource(R.string.content_desc_collapse),
-                                    modifier = Modifier.size(16.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
+                        locateButton(40.dp)
                     }
 
                     Spacer(Modifier.height(8.dp))
@@ -1624,6 +1589,38 @@ fun TtsOverlayControls(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun CompactPlayerSizeButtons(
+    size: ReaderTtsOverlaySize,
+    onOverlaySizeChange: (ReaderTtsOverlaySize) -> Unit,
+) {
+    val isMicro = size == ReaderTtsOverlaySize.SMALL
+    Row {
+        IconButton(
+            onClick = { onOverlaySizeChange(ReaderTtsOverlaySize.LARGE) },
+            modifier = Modifier.size(36.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.KeyboardArrowUp,
+                contentDescription = stringResource(R.string.content_desc_expand),
+                modifier = Modifier.size(22.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        IconButton(
+            onClick = { onOverlaySizeChange(if (isMicro) ReaderTtsOverlaySize.MEDIUM else ReaderTtsOverlaySize.SMALL) },
+            modifier = Modifier.size(36.dp)
+        ) {
+            Icon(
+                imageVector = if (isMicro) Icons.Default.KeyboardArrowLeft else Icons.Default.KeyboardArrowRight,
+                contentDescription = stringResource(if (isMicro) R.string.content_desc_expand else R.string.content_desc_collapse),
+                modifier = Modifier.size(22.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
