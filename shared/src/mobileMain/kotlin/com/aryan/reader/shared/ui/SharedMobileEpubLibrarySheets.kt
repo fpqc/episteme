@@ -127,6 +127,7 @@ fun SharedMobileEpubSlider(
     contentColor: Color,
     onPageSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    leadingContent: @Composable () -> Unit = {},
     onScrubPositionChange: (Int?) -> Unit = {},
 ) {
     val sliderStepCount = ReaderSpreadMath.sliderStepCount(pageCount, isTwoPageSpread)
@@ -160,6 +161,7 @@ fun SharedMobileEpubSlider(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            leadingContent()
             IconButton(
                 onClick = { onPageSelected((pageIndex - 1).coerceAtLeast(0)) },
                 enabled = pageIndex > 0,

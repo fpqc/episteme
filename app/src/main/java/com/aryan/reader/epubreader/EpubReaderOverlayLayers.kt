@@ -286,6 +286,7 @@ internal fun EpubFootnoteNavigationSheet(
 
 @Composable
 internal fun EpubReaderPageSliderLayer(
+    onOpenChapters: () -> Unit,
     overviewOpen: Boolean,
     navigation: EpubReaderNavigationState,
     scope: CoroutineScope,
@@ -298,7 +299,7 @@ internal fun EpubReaderPageSliderLayer(
     nativeVerticalTotalPages: Int,
     clientHeightPx: Int,
     webViewRefForTts: WebView?,
-    bottomPadding: Dp,
+    bottomChromePadding: Dp,
     isJumpHistoryVisible: Boolean,
     isPageInfoVisible: Boolean,
     pageInfoPosition: PageInfoPosition,
@@ -320,6 +321,7 @@ internal fun EpubReaderPageSliderLayer(
     // re-key the widget's internal value every frame and make the thumb stutter.
     var scrubStep by remember { mutableStateOf<Int?>(null) }
     EpubReaderPageSlider(
+        onOpenChapters = onOpenChapters,
         isVisible = isVisible,
         totalPages = totalPages,
         sliderCurrentPage = navigation.sliderCurrentPage,
@@ -407,7 +409,7 @@ internal fun EpubReaderPageSliderLayer(
         },
         modifier = modifier
             .padding(
-                bottom = bottomPadding + 45.dp +
+                bottom = bottomChromePadding +
                     if (isJumpHistoryVisible) 40.dp else 0.dp +
                     if (isPageInfoVisible && pageInfoPosition == PageInfoPosition.BOTTOM) {
                         pageInfoBarHeight

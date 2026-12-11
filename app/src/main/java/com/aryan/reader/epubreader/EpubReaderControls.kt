@@ -523,6 +523,25 @@ fun EpubJumpHistoryBar(
     }
 }
 
+@Composable
+internal fun rememberEpubBottomTools(
+    hiddenTools: Set<String>,
+    toolOrder: List<ReaderTool>,
+    bottomTools: Set<String>,
+): List<ReaderTool> {
+    val aiAvailable = areReaderAiFeaturesEnabled(LocalContext.current)
+    return remember(hiddenTools, toolOrder, bottomTools, aiAvailable) {
+        val prefs = epubReaderToolbarPreferences(hiddenTools, toolOrder, bottomTools)
+        sharedEpubToolbarTools(
+            toolOrder = prefs.toolOrder,
+            toolbarTools = epubToolbarTools,
+            hiddenToolNamesOrIds = prefs.hiddenToolIds,
+            bottomToolNamesOrIds = prefs.bottomToolIds,
+            placement = SharedReaderToolbarPlacement.BOTTOM,
+        ).filter { it != ReaderTool.AI_FEATURES || aiAvailable }
+    }
+}
+
 /**
  * Android adapter over the shared EPUB bottom bar.
  *
@@ -553,33 +572,15 @@ fun EpubReaderBottomBar(
     onOpenScreenOrientation: () -> Unit,
     onOpenPerceptionLines: () -> Unit,
     perceptionLinesVisible: Boolean,
-    hiddenTools: Set<String>,
-    toolOrder: List<ReaderTool>,
-    bottomTools: Set<String>,
+    tools: List<ReaderTool>,
     /** Navigation-bar height painted by the bar's own surface; 0.dp when the bars are hidden. */
     bottomInset: Dp = 0.dp,
     modifier: Modifier = Modifier,
     readerMotionPolicy: ReaderMotionPolicy = ReaderMotionPolicy(),
 ) {
     val context = LocalContext.current
-    val toolbarPreferences = remember(hiddenTools, toolOrder, bottomTools) {
-        epubReaderToolbarPreferences(
-            hiddenTools = hiddenTools,
-            toolOrder = toolOrder,
-            bottomTools = bottomTools,
-        )
-    }
-    val tools = remember(toolbarPreferences) {
-        sharedEpubToolbarTools(
-            toolOrder = toolbarPreferences.toolOrder,
-            toolbarTools = epubToolbarTools,
-            hiddenToolNamesOrIds = toolbarPreferences.hiddenToolIds,
-            bottomToolNamesOrIds = toolbarPreferences.bottomToolIds,
-            placement = SharedReaderToolbarPlacement.BOTTOM,
-        )
-    }
     SharedReaderBarVisibility(
-        visible = isVisible,
+        visible = isVisible && tools.isNotEmpty(),
         edge = SharedReaderBarEdge.BOTTOM,
         motionPolicy = readerMotionPolicy,
         modifier = modifier
@@ -634,6 +635,7 @@ fun EpubReaderBottomBar(
  */
 @Composable
 fun EpubReaderPageSlider(
+    onOpenChapters: () -> Unit,
     isVisible: Boolean,
     totalPages: Int,
     sliderCurrentPage: Float,
@@ -673,6 +675,15 @@ fun EpubReaderPageSlider(
         modifier = modifier
     ) {
         SharedMobileEpubSlider(
+            leadingContent = {
+                IconButton(onClick = onOpenChapters, modifier = Modifier.size(40.dp)) {
+                    Icon(
+                        Icons.Default.Menu,
+                        contentDescription = stringResource(R.string.content_desc_chapters_menu),
+                        tint = if (contentColor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else contentColor,
+                    )
+                }
+            },
             pageIndex = current.pageIndex,
             pageCount = current.pageCount,
             isTwoPageSpread = isTwoPageSpread,
