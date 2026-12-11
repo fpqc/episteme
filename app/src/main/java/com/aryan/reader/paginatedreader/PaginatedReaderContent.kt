@@ -199,6 +199,7 @@ internal fun PaginatedReaderContent(
     onWordSelectedForAiDefinition: (String) -> Unit,
     onTranslate: (String) -> Unit,
     onSearch: (String) -> Unit,
+    onSyncToChunk: ((String, Int, Int) -> Unit)? = null,
     onStartTtsFromSelection: (String, Int) -> Unit,
     onNoteRequested: (String?) -> Unit,
     onGetChapterInfo: (Int) -> Pair<String, Int?>?,
@@ -246,6 +247,13 @@ internal fun PaginatedReaderContent(
     val imageLoader = context.imageLoader
     val textMeasurer = rememberTextMeasurer()
     var activeSelection by remember { mutableStateOf<PaginatedSelection?>(null) }
+    val handleWordPress: (PaginatedSelection?) -> Unit = { selection ->
+        val chapter = selection?.let { onGetChapterIndex(it.startPageIndex) }
+        if (onSyncToChunk != null && selection != null && chapter != null) {
+            activeSelection = null
+            onSyncToChunk(selection.startBaseCfi, selection.startBlockCharOffset + selection.startOffset, chapter)
+        } else activeSelection = selection
+    }
     // Resolved highlights of the page the active selection starts on, published by that page.
     //
     // The selection menu lives above the pages, so it never sees the block-local ranges that a page
@@ -1085,9 +1093,7 @@ internal fun PaginatedReaderContent(
                                                 highlightRanges = pageUserHighlights.rangesForBlock(block.blockIndex),
                                                 noteBadgeEndOffsets = pageUserHighlights.noteBadgeEndsForBlock(block.blockIndex),
                                                 activeSelection = activeSelection,
-                                                onSelectionChange = { sel ->
-                                                    activeSelection = sel
-                                                },
+                                                onSelectionChange = handleWordPress,
                                                 onHighlightClick = { highlight, _ ->
                                                     onNoteRequested(highlight.cfi)
                                                     activeSelection = null
@@ -1140,9 +1146,7 @@ internal fun PaginatedReaderContent(
                                                 highlightRanges = pageUserHighlights.rangesForBlock(block.blockIndex),
                                                 noteBadgeEndOffsets = pageUserHighlights.noteBadgeEndsForBlock(block.blockIndex),
                                                 activeSelection = activeSelection,
-                                                onSelectionChange = { sel ->
-                                                    activeSelection = sel
-                                                },
+                                                onSelectionChange = handleWordPress,
                                                 onHighlightClick = { highlight, _ ->
                                                     onNoteRequested(
                                                         highlight.cfi
@@ -1198,9 +1202,7 @@ internal fun PaginatedReaderContent(
                                                 highlightRanges = pageUserHighlights.rangesForBlock(block.blockIndex),
                                                 noteBadgeEndOffsets = pageUserHighlights.noteBadgeEndsForBlock(block.blockIndex),
                                                 activeSelection = activeSelection,
-                                                onSelectionChange = { sel ->
-                                                    activeSelection = sel
-                                                },
+                                                onSelectionChange = handleWordPress,
                                                 onHighlightClick = { highlight, _ ->
                                                     onNoteRequested(highlight.cfi)
                                                     activeSelection = null
@@ -1287,9 +1289,7 @@ internal fun PaginatedReaderContent(
                                                     highlightRanges = pageUserHighlights.rangesForBlock(block.blockIndex),
                                                     noteBadgeEndOffsets = pageUserHighlights.noteBadgeEndsForBlock(block.blockIndex),
                                                     activeSelection = activeSelection,
-                                                    onSelectionChange = { sel ->
-                                                        activeSelection = sel
-                                                    },
+                                                    onSelectionChange = handleWordPress,
                                                     onHighlightClick = { highlight, _ ->
                                                         onNoteRequested(highlight.cfi)
                                                         activeSelection = null
@@ -1371,10 +1371,7 @@ internal fun PaginatedReaderContent(
                                                             highlightRanges = pageUserHighlights.rangesForBlock(childBlock.blockIndex),
                                                             noteBadgeEndOffsets = pageUserHighlights.noteBadgeEndsForBlock(childBlock.blockIndex),
                                                             activeSelection = activeSelection,
-                                                            onSelectionChange = { sel ->
-                                                                activeSelection =
-                                                                    sel
-                                                            },
+                                                            onSelectionChange = handleWordPress,
                                                             onHighlightClick = { highlight, _ ->
                                                                 onNoteRequested(
                                                                     highlight.cfi

@@ -119,6 +119,7 @@ const val KEY_TOTAL_CHAPTERS = "KEY_TOTAL_CHAPTERS"
 const val KEY_CONTINUE_SESSION = "KEY_CONTINUE_SESSION"
 const val KEY_BOOK_ID = "KEY_BOOK_ID"
 const val KEY_PAGE_INDEX = "KEY_PAGE_INDEX"
+internal const val KEY_START_PAUSED = "KEY_START_PAUSED"
 const val KEY_START_CHUNK_INDEX = "KEY_START_CHUNK_INDEX"
 
 private const val PREFETCH_LOOKAHEAD = 5
@@ -1628,12 +1629,17 @@ class TtsPlaybackManager(
 
         currentAuthToken = authToken
         val resolvedStartChunkIndex = resolveTtsStartChunkIndex(startChunkIndex, chunks.size)
+        val startPaused = args.getBoolean(KEY_START_PAUSED, false)
         if (ttsMode == TtsMode.BASE) {
-            startLocalChunk(resolvedStartChunkIndex, 0, startGeneration)
+            if (startPaused) {
+                localResumeOffset = 0
+                localLatestRangeOffset = 0
+                publishLocalChunkState(resolvedStartChunkIndex, isLoading = false, isPlaying = false)
+            } else startLocalChunk(resolvedStartChunkIndex, 0, startGeneration)
             return
         }
         preparationJob = scope.launch {
-            prepareAndPlayFirstChunk(startAtIndex = resolvedStartChunkIndex)
+            prepareAndPlayFirstChunk(startAtIndex = resolvedStartChunkIndex, playWhenReady = !startPaused)
         }
     }
 
