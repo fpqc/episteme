@@ -281,68 +281,72 @@ private const val TAG_STABLE_PAGE_NAV = "StablePageNav"
 private const val TAG_PAGINATED_HIGHLIGHT_DIAG = "PaginatedHighlightDiag"
 private val IMAGE_TAG_COUNT_REGEX = Regex("""(?i)<img\b""")
 
+/** One capture for the reader state passed through the drawer and scaffold content lambdas. */
+internal class EpubRenderState(
+    val addBookmarkRequestState: MutableState<Boolean>,
+    val bookReplacementPreferencesState: MutableState<ReaderBookReplacementPreferences>,
+    val bookmarksState: MutableState<Set<Bookmark>>,
+    val cfiToLoadState: MutableState<String?>,
+    val chapterChunkElementCountsState: MutableState<List<Int>>,
+    val chapterChunkElementStartIndicesState: MutableState<List<Int>>,
+    val chapterChunksState: MutableState<List<String>>,
+    val chapterHeadState: MutableState<String>,
+    val currentChapterIndexState: MutableState<Int>,
+    val currentClientHeightValueState: MutableState<Int>,
+    val currentHighlightPaletteState: MutableState<List<Int>>,
+    val currentRenderModeState: MutableState<RenderMode>,
+    val currentScrollHeightValueState: MutableState<Int>,
+    val currentScrollYPositionState: MutableState<Int>,
+    val fragmentToLoadState: MutableState<String?>,
+    val imageToLoadState: MutableState<EpubReaderImageReference?>,
+    val initialScrollTargetForChapterState: MutableState<ChapterScrollPosition?>,
+    val isAutoScrollModeActiveState: MutableState<Boolean>,
+    val isAutoScrollPlayingState: MutableState<Boolean>,
+    val isChapterParsingState: MutableState<Boolean>,
+    val isChapterReadyForBookmarkCheckState: MutableState<Boolean>,
+    val webViewContentRevisionState: MutableIntState,
+    val isMusicianModeState: MutableState<Boolean>,
+    val isPagerInitializedState: MutableState<Boolean>,
+    val isRecapLoadingState: MutableState<Boolean>,
+    val isRequestingRecapCfiState: MutableState<Boolean>,
+    val isSavingAndExitingState: MutableState<Boolean>,
+    val isSummarizationLoadingState: MutableState<Boolean>,
+    val isSwitchingToPaginatedState: MutableState<Boolean>,
+    val isVerticalRestoreSettledState: MutableState<Boolean>,
+    val lastHighlightClickTimeState: MutableState<Long>,
+    val lastKnownLocatorState: MutableState<Locator?>,
+    val lastScrollHideTimeState: MutableState<Long>,
+    val loadUpToChunkIndexState: MutableState<Int>,
+    val loadedChunkCountState: MutableState<Int>,
+    val nativeVerticalCurrentPageState: MutableState<Int>,
+    val nativeVerticalLocationState: MutableState<NativeVerticalLocation?>,
+    val nativeVerticalProgressState: MutableState<Float>,
+    val nativeVerticalTotalPagesState: MutableState<Int>,
+    val paginatedExplicitNavigationAnchorState: MutableState<Locator?>,
+    val paginatedExplicitNavigationEpochState: MutableState<Long>,
+    val paginatorState: MutableState<IPaginator?>,
+    val pullToNextProgressState: MutableState<Float>,
+    val pullToPrevProgressState: MutableState<Float>,
+    val recapResultState: MutableState<SummarizationResult?>,
+    val searchHighlightTargetState: MutableState<SearchResult?>,
+    val showAiHubSheetState: MutableState<Boolean>,
+    val showBarsState: MutableState<Boolean>,
+    val showDictionaryUpsellDialogState: MutableState<Boolean>,
+    val summarizationResultState: MutableState<SummarizationResult?>,
+    val topVisibleChunkIndexState: MutableState<Int>,
+    val ttsChapterIndexState: MutableState<Int?>,
+    val ttsShouldStartOnChapterLoadState: MutableState<Boolean>,
+    val userStoppedTtsState: MutableState<Boolean>,
+    val webViewRefForTtsState: MutableState<WebView?>,
+)
+
 @Suppress("UNUSED_PARAMETER", "LargeClass", "UnusedVariable")
 @Composable
-internal fun EpubReaderRenderSurfaces(
-    addBookmarkRequestState: MutableState<Boolean>,
-    bookReplacementPreferencesState: MutableState<ReaderBookReplacementPreferences>,
-    bookmarksState: MutableState<Set<Bookmark>>,
-    cfiToLoadState: MutableState<String?>,
-    chapterChunkElementCountsState: MutableState<List<Int>>,
-    chapterChunkElementStartIndicesState: MutableState<List<Int>>,
-    chapterChunksState: MutableState<List<String>>,
-    chapterHeadState: MutableState<String>,
-    currentChapterIndexState: MutableState<Int>,
-    currentClientHeightValueState: MutableState<Int>,
-    currentHighlightPaletteState: MutableState<List<Int>>,
-    currentRenderModeState: MutableState<RenderMode>,
-    currentScrollHeightValueState: MutableState<Int>,
-    currentScrollYPositionState: MutableState<Int>,
-    fragmentToLoadState: MutableState<String?>,
-    imageToLoadState: MutableState<EpubReaderImageReference?>,
-    initialScrollTargetForChapterState: MutableState<ChapterScrollPosition?>,
-    isAutoScrollModeActiveState: MutableState<Boolean>,
-    isAutoScrollPlayingState: MutableState<Boolean>,
+internal fun EpubRenderState.EpubReaderRenderSurfaces(
     autoScrollAdvanceChaptersState: State<Boolean>,
-    isChapterParsingState: MutableState<Boolean>,
-    isChapterReadyForBookmarkCheckState: MutableState<Boolean>,
     // Bumped whenever the rendered chapter's WebView finished loading and scrolled. TTS
     // highlighting watches it: a chapter hand-off swaps the WebView, and a highlight requested
     // before the new document exists is silently dropped by the JS bridge.
-    webViewContentRevisionState: MutableIntState,
-    isMusicianModeState: MutableState<Boolean>,
-    isPagerInitializedState: MutableState<Boolean>,
-    isRecapLoadingState: MutableState<Boolean>,
-    isRequestingRecapCfiState: MutableState<Boolean>,
-    isSavingAndExitingState: MutableState<Boolean>,
-    isSummarizationLoadingState: MutableState<Boolean>,
-    isSwitchingToPaginatedState: MutableState<Boolean>,
-    isVerticalRestoreSettledState: MutableState<Boolean>,
-    lastHighlightClickTimeState: MutableState<Long>,
-    lastKnownLocatorState: MutableState<Locator?>,
-    lastScrollHideTimeState: MutableState<Long>,
-    loadUpToChunkIndexState: MutableState<Int>,
-    loadedChunkCountState: MutableState<Int>,
-    nativeVerticalCurrentPageState: MutableState<Int>,
-    nativeVerticalLocationState: MutableState<NativeVerticalLocation?>,
-    nativeVerticalProgressState: MutableState<Float>,
-    nativeVerticalTotalPagesState: MutableState<Int>,
-    paginatedExplicitNavigationAnchorState: MutableState<Locator?>,
-    paginatedExplicitNavigationEpochState: MutableState<Long>,
-    paginatorState: MutableState<IPaginator?>,
-    pullToNextProgressState: MutableState<Float>,
-    pullToPrevProgressState: MutableState<Float>,
-    recapResultState: MutableState<SummarizationResult?>,
-    searchHighlightTargetState: MutableState<SearchResult?>,
-    showAiHubSheetState: MutableState<Boolean>,
-    showBarsState: MutableState<Boolean>,
-    showDictionaryUpsellDialogState: MutableState<Boolean>,
-    summarizationResultState: MutableState<SummarizationResult?>,
-    topVisibleChunkIndexState: MutableState<Int>,
-    ttsChapterIndexState: MutableState<Int?>,
-    ttsShouldStartOnChapterLoadState: MutableState<Boolean>,
-    userStoppedTtsState: MutableState<Boolean>,
-    webViewRefForTtsState: MutableState<WebView?>,
     activeTextureAlpha: Float,
     activeTextureId: String?,
     bookId: String,
@@ -408,6 +412,8 @@ internal fun EpubReaderRenderSurfaces(
     fragmentJumpLocatorFn: (Int, String?, String?) -> SharedReaderLocator,
     paginatedJumpLocatorForPageFn: (Int, Locator?, Int?, Boolean) -> SharedReaderLocator?,
     recordEpubJumpFn: (SharedReaderLocator?, SharedReaderLocator?) -> Unit,
+    turnReaderPage: suspend (Int) -> Unit,
+    onSyncToChunk: ((String, Int, Int) -> Unit)?,
     startTtsFromSelectionPaginatedFn: (String, Int, Int?) -> Unit,
     onSearchLookupFn: (String)->Unit,
     onTranslateLookupFn: (String)->Unit,
@@ -611,6 +617,8 @@ internal fun EpubReaderRenderSurfaces(
                                     isChapterReadyForBookmarkCheck = true
                                 }
                                 NativeVerticalReaderScreen(
+                                    onSyncToChunk = onSyncToChunk,
+                                    syncScrollWhilePlaying = onSyncToChunk != null && ttsState.isPlaying,
                                     book = epubBook,
                                     bookId = readerCacheBookId,
                                     isDarkTheme = isDarkTheme,
@@ -1948,6 +1956,7 @@ internal fun EpubReaderRenderSurfaces(
                                 .testTag("ReaderContainer")
                         ) {
                             PaginatedReaderScreen(
+                                onSyncToChunk = onSyncToChunk,
                                 book = epubBook,
                                 bookId = readerCacheBookId,
                                 isDarkTheme = isDarkTheme,
@@ -2024,9 +2033,7 @@ internal fun EpubReaderRenderSurfaces(
                                                         (paginatedPagerState.currentPage - 1).coerceAtLeast(0)
                                                     }
                                                     if (targetPage != paginatedPagerState.currentPage) {
-                                                        if (motionPolicy.shouldAnimate(prefs.isPageTurnAnimationEnabled)) {
-                                                            paginatedPagerState.animateScrollToPage(targetPage, animationSpec = tween(700))
-                                                        } else paginatedPagerState.scrollToPage(targetPage)
+                                                        turnReaderPage(targetPage)
                                                     }
                                                 }
                                             }
@@ -2040,9 +2047,7 @@ internal fun EpubReaderRenderSurfaces(
                                                             (paginatedPagerState.currentPage + 1).coerceAtMost(pageCount - 1)
                                                         }
                                                         if (targetPage != paginatedPagerState.currentPage) {
-                                                            if (motionPolicy.shouldAnimate(prefs.isPageTurnAnimationEnabled)) {
-                                                                paginatedPagerState.animateScrollToPage(targetPage, animationSpec = tween(700))
-                                                            } else paginatedPagerState.scrollToPage(targetPage)
+                                                            turnReaderPage(targetPage)
                                                         }
                                                     }
                                                 }

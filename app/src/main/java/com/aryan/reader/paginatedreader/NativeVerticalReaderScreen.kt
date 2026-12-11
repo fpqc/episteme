@@ -69,6 +69,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.isSpecified
@@ -246,6 +249,8 @@ fun NativeVerticalReaderScreen(
     onTranslate: (String) -> Unit,
     onSearch: (String) -> Unit,
     onStartTtsFromSelection: (String, Int, Int?) -> Unit,
+    onSyncToChunk: ((String, Int, Int) -> Unit)? = null,
+    syncScrollWhilePlaying: Boolean = false,
     onNoteRequested: (String?) -> Unit,
     onFootnoteRequested: (String) -> Unit = {},
     onInternalLinkNavigated: (Int, Locator?) -> Unit = { _, _ -> },
@@ -502,6 +507,42 @@ fun NativeVerticalReaderScreen(
 
         val listState = rememberLazyListState()
         val blockLayoutMap = remember(paginator) { ReactiveBlockMap() }
+        val syncTarget by rememberUpdatedState(onSyncToChunk)
+        val syncPlaying by rememberUpdatedState(syncScrollWhilePlaying)
+        var manualSpeechScroll by remember(paginator) { mutableStateOf(false) }
+        val speechScrollConnection = remember(paginator) {
+            object : NestedScrollConnection {
+                override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                    if (source == NestedScrollSource.UserInput && consumed.y != 0f && syncPlaying) {
+                        manualSpeechScroll = true
+                    }
+                    return Offset.Zero
+                }
+            }
+        }
+        LaunchedEffect(manualSpeechScroll, syncScrollWhilePlaying) {
+            if (!manualSpeechScroll) return@LaunchedEffect
+            try {
+                if (!syncPlaying) return@LaunchedEffect
+                withFrameNanos { }
+                snapshotFlow { listState.isScrollInProgress }.first { !it }
+                val lines = nativeSpeechLinesInViewport(rootWindowBounds, blockLayoutMap)
+                val chapterChunks = mutableMapOf<Int, List<TtsChunk>>()
+                for (line in lines) {
+                    val chunks = chapterChunks.getOrPut(line.chapter) {
+                        paginator.getTtsChunksForChapter(line.chapter).orEmpty()
+                    }
+                    if (listState.isScrollInProgress || !syncPlaying) break
+                    val chunk = chunks.firstOrNull { line.intersects(it.sourceCfi, it.startOffsetInSource, it.text.length) }
+                    if (chunk != null) {
+                        syncTarget?.invoke(chunk.sourceCfi, chunk.startOffsetInSource, line.chapter)
+                        break
+                    }
+                }
+            } finally {
+                manualSpeechScroll = false
+            }
+        }
         val chapterLayoutMap = remember(paginator) { mutableStateMapOf<Int, LayoutCoordinates>() }
         val flowItemLayoutMap = remember(paginator) { mutableStateMapOf<String, LayoutCoordinates>() }
         var flowChapters by remember(paginator) { mutableStateOf<List<NativeVerticalFlowChapter>?>(null) }
@@ -591,6 +632,12 @@ fun NativeVerticalReaderScreen(
             keepVisible: Boolean = false
         ): Boolean {
             if (locator == null) return false
+            if (keepVisible && syncTarget != null && ttsHighlightInfo != null) {
+                if (manualSpeechScroll || nativeSpeechLinesInViewport(rootWindowBounds, blockLayoutMap).any {
+                        it.chapter == locator.chapterIndex &&
+                            it.intersects(ttsHighlightInfo.blockCfi, ttsHighlightInfo.startAbs, ttsHighlightInfo.length)
+                    }) return true
+            }
             ensurePlaceholderFlowChapters()
             if (flowChapters?.getOrNull(locator.chapterIndex)?.isLoaded != true) {
                 loadFlowChapter(locator.chapterIndex, reason = "locator")
@@ -806,6 +853,7 @@ fun NativeVerticalReaderScreen(
         LaunchedEffect(scrollDeltaRequestId, scrollDeltaRequest, scrollDeltaRequestAnimated) {
             val delta = scrollDeltaRequest ?: return@LaunchedEffect
             if (delta != 0f) {
+                if (syncPlaying) manualSpeechScroll = true
                 if (scrollDeltaRequestAnimated) {
                     listState.animateScrollBy(delta)
                 } else {
@@ -1011,6 +1059,7 @@ fun NativeVerticalReaderScreen(
                     state = listState,
                     modifier = Modifier
                         .fillMaxSize()
+                        .nestedScroll(speechScrollConnection)
                         .sharedAcceleratedLazyWheelScroll(listState),
                     contentPadding = PaddingValues(top = verticalPadding, bottom = verticalPadding)
                 ) {
@@ -1136,7 +1185,13 @@ fun NativeVerticalReaderScreen(
                                     highlightRanges = pageUserHighlights.rangesForBlock(block.blockIndex),
                                     noteBadgeEndOffsets = pageUserHighlights.noteBadgeEndsForBlock(block.blockIndex),
                                     activeSelection = activeSelection,
-                                    onSelectionChange = { activeSelection = it },
+                                    onSelectionChange = { selection ->
+                                        val seek = syncTarget
+                                        if (selection != null && seek != null) {
+                                            activeSelection = null
+                                            seek(selection.startBaseCfi, selection.startBlockCharOffset + selection.startOffset, chapterIndex)
+                                        } else activeSelection = selection
+                                    },
                                     onHighlightClick = { highlight, _ ->
                                         onNoteRequested(highlight.cfi)
                                         activeSelection = null
@@ -2602,6 +2657,7 @@ internal fun TextWithEmphasis(
         paginatedHighlightPaintKey(highlightRanges, highlightById)
     }
     val latestTextLayoutResult = rememberUpdatedState(textLayoutResult)
+    val latestOnSelectionChange = rememberUpdatedState(onSelectionChange)
     val latestOnLinkClick = rememberUpdatedState(onLinkClick)
     val latestOnGeneralTap = rememberUpdatedState(onGeneralTap)
     val displayText = remember(text, isDarkTheme, themeBackgroundColor, themeTextColor, style.color) {
@@ -3137,7 +3193,7 @@ internal fun TextWithEmphasis(
                                         is ListItemBlock -> block.startCharOffsetInSource
                                     }
 
-                                    onSelectionChange(
+                                    latestOnSelectionChange.value(
                                         PaginatedSelection(
                                             startBlockIndex = block.blockIndex,
                                             endBlockIndex = block.blockIndex,
@@ -3251,3 +3307,29 @@ internal fun checkLayoutMismatch(
         )
     }
 }
+
+private data class NativeSpeechLine(val chapter: Int, val cfi: String, val start: Int, val end: Int, val top: Float) {
+    fun intersects(source: String?, offset: Int, length: Int): Boolean =
+        cfi == source && length > 0 && offset < end && offset + length > start
+}
+
+private fun nativeSpeechLinesInViewport(
+    viewport: Rect,
+    layouts: ReactiveBlockMap
+): List<NativeSpeechLine> = buildList {
+    for ((chapter, layout, coords, block) in attachedSelectionBlocks(layouts)) {
+        val origin = coords.positionInWindow()
+        if (origin.y >= viewport.bottom || origin.y + coords.size.height <= viewport.top ||
+            origin.x >= viewport.right || origin.x + coords.size.width <= viewport.left) continue
+        val base = getTextBlockCharOffset(block)
+        val cfi = block.cfi ?: continue
+        for (line in layout.getLineForVerticalPosition((viewport.top - origin.y).coerceAtLeast(0f)) until layout.lineCount) {
+            val top = origin.y + layout.getLineTop(line)
+            if (top >= viewport.bottom) break
+            if (origin.y + layout.getLineBottom(line) <= viewport.top) continue
+            val start = layout.getLineStart(line)
+            val end = layout.getLineEnd(line, visibleEnd = true)
+            if (start < end) add(NativeSpeechLine(chapter, cfi, base + start, base + end, top))
+        }
+    }
+}.sortedBy { it.top }

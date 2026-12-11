@@ -84,6 +84,58 @@ class InteractiveWebView(
         private const val SELECTION_MENU_RETRY_COUNT = 8
     }
 
+    private var speechTarget: ((Int, Boolean) -> Unit)? = null
+    private var speechTouchDown = false
+    private var speechScroll = false
+    private var speechMoved = false
+    private var touchX = 0f
+    private var speechRequest = 0
+    private val finishSpeechScroll = Runnable {
+        if (!speechTouchDown && speechScroll) {
+            speechScroll = false
+            evaluateJavascript("window.readerSpeechManualScroll = false", null)
+            if (speechMoved) requestSpeechTarget("null, null", false)
+        }
+    }
+
+    internal fun setSpeechSync(chunks: String?, onTarget: ((Int, Boolean) -> Unit)?) {
+        speechRequest++
+        removeCallbacks(finishSpeechScroll)
+        speechTarget = onTarget
+        speechScroll = false
+        speechMoved = false
+        evaluateJavascript("window.readerSpeechChunks = ${chunks ?: "null"}; window.readerSpeechManualScroll = false", null)
+        if (onTarget == null) setOnLongClickListener(null)
+        else setOnLongClickListener {
+            val x = touchX / width.coerceAtLeast(1)
+            val y = startY / height.coerceAtLeast(1)
+            requestSpeechTarget("$x * window.innerWidth, $y * window.innerHeight", true)
+            true
+        }
+    }
+
+    internal fun markSpeechScroll() {
+        if (speechTarget == null || speechScroll) return
+        speechRequest++
+        speechScroll = true
+        speechMoved = false
+        evaluateJavascript("window.readerSpeechManualScroll = true", null)
+        scheduleSpeechScrollEnd()
+    }
+
+    private fun scheduleSpeechScrollEnd() {
+        removeCallbacks(finishSpeechScroll)
+        if (!speechTouchDown) postDelayed(finishSpeechScroll, 180)
+    }
+
+    private fun requestSpeechTarget(point: String, held: Boolean) {
+        val request = ++speechRequest
+        evaluateJavascript("window.readerSpeechChunkAt?.($point)") { result ->
+            val index = result.toIntOrNull() ?: return@evaluateJavascript
+            if (request == speechRequest && index >= 0) speechTarget?.invoke(index, held)
+        }
+    }
+
     private var startY: Float = 0f
     private var initialDragY: Float = 0f
     private var currentDragOperation: DragOperation = DragOperation.NONE
@@ -425,10 +477,14 @@ class InteractiveWebView(
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 startY = event.y
+                touchX = event.x
+                speechTouchDown = true
+                removeCallbacks(finishSpeechScroll)
             }
 
             MotionEvent.ACTION_MOVE -> {
                 onPotentialScroll()
+                if (kotlin.math.abs(event.y - startY) > DRAG_SENSITIVITY_PX) markSpeechScroll()
 
                 val deltaYSinceActionDown = event.y - startY
                 val oldDragOperation = currentDragOperation
@@ -473,6 +529,8 @@ class InteractiveWebView(
             }
 
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                speechTouchDown = false
+                if (speechScroll) scheduleSpeechScrollEnd()
                 val wasDragging = currentDragOperation != DragOperation.NONE
 
                 if (currentDragOperation == DragOperation.PULLING_DOWN_FROM_TOP) {
@@ -504,6 +562,7 @@ class InteractiveWebView(
 
     override fun onGenericMotionEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_SCROLL) {
+            markSpeechScroll()
             val boundary = webViewTouchpadBoundary(
                 verticalScroll = event.getAxisValue(MotionEvent.AXIS_VSCROLL),
                 canScrollUp = canScrollVertically(-1),
@@ -544,6 +603,10 @@ class InteractiveWebView(
 
     override fun onScrollChanged(l: Int, t: Int, oldl: Int, oldt: Int) {
         super.onScrollChanged(l, t, oldl, oldt)
+        if (speechScroll && t != oldt) {
+            speechMoved = true
+            scheduleSpeechScrollEnd()
+        }
 
         clearPendingSelectionWork()
         scrollStopRunnable = Runnable {

@@ -14,6 +14,11 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material3.Switch
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -950,6 +955,8 @@ fun TtsOverlayControls(
     currentTtsMode: com.aryan.reader.tts.TtsPlaybackManager.TtsMode,
     overlaySize: ReaderTtsOverlaySize,
     onOverlaySizeChange: (ReaderTtsOverlaySize) -> Unit,
+    syncEnabled: Boolean = false,
+    onSyncChange: ((Boolean) -> Unit)? = null,
     onLocateCurrentChunk: () -> Unit,
     onOpenTtsSettings: () -> Unit,
     onClose: () -> Unit,
@@ -1335,13 +1342,31 @@ fun TtsOverlayControls(
                             Spacer(Modifier.weight(1f))
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                            IconButton(onClick = onLocateCurrentChunk, modifier = Modifier.size(36.dp)) {
+                            Box(
+                                modifier = Modifier.size(40.dp).clip(CircleShape).combinedClickable(
+                                    role = Role.Button,
+                                    onClick = onLocateCurrentChunk,
+                                    onLongClickLabel = stringResource(R.string.tts_toggle_page_sync),
+                                    onLongClick = onSyncChange?.let { toggle -> { toggle(!syncEnabled) } }
+                                ),
+                                contentAlignment = Alignment.Center
+                            ) {
                                 Icon(
                                     painterResource(R.drawable.pin_drop),
-                                    "Locate current chunk",
+                                    stringResource(R.string.tts_locate_chunk),
                                     modifier = Modifier.size(16.dp),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                                if (syncEnabled && onSyncChange != null) {
+                                    Icon(
+                                        painterResource(R.drawable.sync),
+                                        contentDescription = null,
+                                        modifier = Modifier.align(Alignment.TopEnd).offset(x = (-3).dp, y = 3.dp)
+                                            .size(16.dp).background(MaterialTheme.colorScheme.primary, CircleShape)
+                                            .padding(2.dp),
+                                        tint = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                }
                             }
                             IconButton(
                                 onClick = { onOverlaySizeChange(ReaderTtsOverlaySize.MEDIUM) },
@@ -1370,11 +1395,7 @@ fun TtsOverlayControls(
 
                     Spacer(Modifier.height(8.dp))
 
-                    // Middle Section: Controls
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -1426,148 +1447,165 @@ fun TtsOverlayControls(
                                 )
                             }
                         }
-
                         Spacer(Modifier.width(12.dp))
-
-                        // Unified Sliders Block
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        stringResource(R.string.tts_speed_short, "%.1f".format(rate)),
-                                        style = MaterialTheme.typography.labelMedium
-                                    )
-                                    IconButton(onClick = { rate = 1.0f; saveAndApply() }, modifier = Modifier.size(40.dp)) {
-                                        Icon(Icons.Default.Refresh, stringResource(R.string.content_desc_reset_speed), modifier = Modifier.size(16.dp))
-                                    }
-                                }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    IconButton(
-                                        onClick = { rate = ((rate * 10f).roundToInt() / 10f - 0.1f).coerceAtLeast(0.5f); saveAndApply() },
-                                        modifier = Modifier.size(40.dp)
-                                    ) {
-                                        Icon(Icons.Default.Remove, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    }
-                                    Slider(
-                                        value = rate,
-                                        onValueChange = { rate = it },
-                                        onValueChangeFinished = saveAndApply,
-                                        valueRange = 0.5f..3.0f,
-                                        modifier = Modifier.weight(1f).height(20.dp),
-                                        thumb = {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(14.dp)
-                                                    .background(MaterialTheme.colorScheme.primary, CircleShape)
-                                            )
-                                        },
-                                        track = { sliderState ->
-                                            val range = sliderState.valueRange.endInclusive - sliderState.valueRange.start
-                                            val fraction = if (range == 0f) 0f else {
-                                                ((sliderState.value - sliderState.valueRange.start) / range).coerceIn(0f, 1f)
-                                            }
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .height(2.dp)
-                                                    .background(
-                                                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.22f),
-                                                        RoundedCornerShape(1.dp)
-                                                    ),
-                                                contentAlignment = Alignment.CenterStart
-                                            ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth(fraction)
-                                                        .height(2.dp)
-                                                        .background(
-                                                            MaterialTheme.colorScheme.primary,
-                                                            RoundedCornerShape(1.dp)
-                                                        )
-                                                )
-                                            }
-                                        }
-                                    )
-                                    IconButton(
-                                        onClick = { rate = ((rate * 10f).roundToInt() / 10f + 0.1f).coerceAtMost(3.0f); saveAndApply() },
-                                        modifier = Modifier.size(40.dp)
-                                    ) {
-                                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    stringResource(R.string.tts_speed_short, "%.1f".format(rate)),
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                                IconButton(onClick = { rate = 1.0f; saveAndApply() }, modifier = Modifier.size(40.dp)) {
+                                    Icon(Icons.Default.Refresh, stringResource(R.string.content_desc_reset_speed), modifier = Modifier.size(16.dp))
                                 }
                             }
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(
+                                    onClick = { rate = ((rate * 10f).roundToInt() / 10f - 0.1f).coerceAtLeast(0.5f); saveAndApply() },
+                                    modifier = Modifier.size(40.dp)
                                 ) {
-                                    Text(
-                                        stringResource(R.string.tts_pitch_short, "%.1f".format(pitch)),
-                                        style = MaterialTheme.typography.labelMedium
-                                    )
-                                    IconButton(onClick = { pitch = 1.0f; saveAndApply() }, modifier = Modifier.size(40.dp)) {
-                                        Icon(Icons.Default.Refresh, stringResource(R.string.content_desc_reset_pitch), modifier = Modifier.size(16.dp))
-                                    }
+                                    Icon(Icons.Default.Remove, contentDescription = null, modifier = Modifier.size(18.dp))
                                 }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    IconButton(
-                                        onClick = { pitch = ((pitch * 10f).roundToInt() / 10f - 0.1f).coerceAtLeast(0.5f); saveAndApply() },
-                                        modifier = Modifier.size(40.dp)
-                                    ) {
-                                        Icon(Icons.Default.Remove, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    }
-                                    Slider(
-                                        value = pitch,
-                                        onValueChange = { pitch = it },
-                                        onValueChangeFinished = saveAndApply,
-                                        valueRange = 0.5f..2.0f,
-                                        modifier = Modifier.weight(1f).height(20.dp),
-                                        thumb = {
+                                Slider(
+                                    value = rate,
+                                    onValueChange = { rate = it },
+                                    onValueChangeFinished = saveAndApply,
+                                    valueRange = 0.5f..3.0f,
+                                    modifier = Modifier.weight(1f).height(20.dp),
+                                    thumb = {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(14.dp)
+                                                .background(MaterialTheme.colorScheme.primary, CircleShape)
+                                        )
+                                    },
+                                    track = { sliderState ->
+                                        val range = sliderState.valueRange.endInclusive - sliderState.valueRange.start
+                                        val fraction = if (range == 0f) 0f else {
+                                            ((sliderState.value - sliderState.valueRange.start) / range).coerceIn(0f, 1f)
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(2.dp)
+                                                .background(
+                                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.22f),
+                                                    RoundedCornerShape(1.dp)
+                                                ),
+                                            contentAlignment = Alignment.CenterStart
+                                        ) {
                                             Box(
                                                 modifier = Modifier
-                                                    .size(14.dp)
-                                                    .background(MaterialTheme.colorScheme.primary, CircleShape)
-                                            )
-                                        },
-                                        track = { sliderState ->
-                                            val range = sliderState.valueRange.endInclusive - sliderState.valueRange.start
-                                            val fraction = if (range == 0f) 0f else {
-                                                ((sliderState.value - sliderState.valueRange.start) / range).coerceIn(0f, 1f)
-                                            }
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
+                                                    .fillMaxWidth(fraction)
                                                     .height(2.dp)
                                                     .background(
-                                                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.22f),
+                                                        MaterialTheme.colorScheme.primary,
                                                         RoundedCornerShape(1.dp)
-                                                    ),
-                                                contentAlignment = Alignment.CenterStart
-                                            ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth(fraction)
-                                                        .height(2.dp)
-                                                        .background(
-                                                            MaterialTheme.colorScheme.primary,
-                                                            RoundedCornerShape(1.dp)
-                                                        )
-                                                )
-                                            }
+                                                    )
+                                            )
                                         }
+                                    }
+                                )
+                                IconButton(
+                                    onClick = { rate = ((rate * 10f).roundToInt() / 10f + 0.1f).coerceAtMost(3.0f); saveAndApply() },
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    val syncLabel = stringResource(R.string.tts_sync_pages)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.width(144.dp), contentAlignment = Alignment.Center) {
+                            if (onSyncChange != null) {
+                                Text(syncLabel, style = MaterialTheme.typography.labelMedium,
+                                    modifier = Modifier.clickable { onSyncChange(!syncEnabled) })
+                            }
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Row(
+                            modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                stringResource(R.string.tts_pitch_short, "%.1f".format(pitch)),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                            IconButton(onClick = { pitch = 1.0f; saveAndApply() }, modifier = Modifier.size(40.dp)) {
+                                Icon(Icons.Default.Refresh, stringResource(R.string.content_desc_reset_pitch), modifier = Modifier.size(16.dp))
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(2.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.width(144.dp), contentAlignment = Alignment.Center) {
+                            if (onSyncChange != null) {
+                                Switch(
+                                    checked = syncEnabled,
+                                    onCheckedChange = onSyncChange,
+                                    modifier = Modifier.semantics { contentDescription = syncLabel }
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(
+                                onClick = { pitch = ((pitch * 10f).roundToInt() / 10f - 0.1f).coerceAtLeast(0.5f); saveAndApply() },
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                Icon(Icons.Default.Remove, contentDescription = null, modifier = Modifier.size(18.dp))
+                            }
+                            Slider(
+                                value = pitch,
+                                onValueChange = { pitch = it },
+                                onValueChangeFinished = saveAndApply,
+                                valueRange = 0.5f..2.0f,
+                                modifier = Modifier.weight(1f).height(20.dp),
+                                thumb = {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(14.dp)
+                                            .background(MaterialTheme.colorScheme.primary, CircleShape)
                                     )
-                                    IconButton(
-                                        onClick = { pitch = ((pitch * 10f).roundToInt() / 10f + 0.1f).coerceAtMost(2.0f); saveAndApply() },
-                                        modifier = Modifier.size(40.dp)
+                                },
+                                track = { sliderState ->
+                                    val range = sliderState.valueRange.endInclusive - sliderState.valueRange.start
+                                    val fraction = if (range == 0f) 0f else {
+                                        ((sliderState.value - sliderState.valueRange.start) / range).coerceIn(0f, 1f)
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(2.dp)
+                                            .background(
+                                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.22f),
+                                                RoundedCornerShape(1.dp)
+                                            ),
+                                        contentAlignment = Alignment.CenterStart
                                     ) {
-                                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth(fraction)
+                                                .height(2.dp)
+                                                .background(
+                                                    MaterialTheme.colorScheme.primary,
+                                                    RoundedCornerShape(1.dp)
+                                                )
+                                        )
                                     }
                                 }
+                            )
+                            IconButton(
+                                onClick = { pitch = ((pitch * 10f).roundToInt() / 10f + 0.1f).coerceAtMost(2.0f); saveAndApply() },
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                             }
                         }
                     }

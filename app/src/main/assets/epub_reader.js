@@ -2291,6 +2291,12 @@
             if (best && hintOffset < 0) break;
             from = found + 1;
         }
+        // CSS-generated quotation marks can be serialized as speech tokens by
+        // the paginator. They have no corresponding characters in a <q> text node.
+        if (!best && (root.closest('q') || root.querySelector('q'))) {
+            const withoutQuotes = text.replace(/(?:open|close)-quote/g, '');
+            if (withoutQuotes !== text) return readerTtsRangeForText(root, withoutQuotes, hintOffset);
+        }
         return best;
     }
 
@@ -2342,6 +2348,38 @@
         const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
         return (element && element.closest(TTS_HIGHLIGHT_BLOCK_SELECTOR)) || document.body;
     }
+
+    // Resolve against the same spoken text ranges used for highlighting. A chunk
+    // can start above the screen and still own the first visible line.
+    window.readerSpeechChunkAt = function (x, y) {
+        const chunks = window.readerSpeechChunks || [];
+        const top = window.visualViewport?.offsetTop || 0;
+        const bottom = top + (window.visualViewport?.height || window.innerHeight);
+        let first = -1;
+        let bestTop = Infinity;
+        for (let i = 0; i < chunks.length; i++) {
+            const [cfi, offset, text] = chunks[i];
+            const location = window.getNodeAndOffsetFromCfi(cfi);
+            if (!location || !location.node) continue;
+            const block = getTtsHighlightBlock(location.node);
+            const bounds = block.getBoundingClientRect();
+            if (bounds.bottom <= top || bounds.top >= bottom || bounds.top > bestTop) continue;
+            const hint = readerTtsRawOffsetForPosition(block, location.node, offset);
+            const range = readerTtsRangeForText(block, text, hint < 0 ? offset : hint);
+            if (!range) continue;
+            for (const rect of range.getClientRects()) {
+                if (!rect.width || !rect.height || rect.bottom <= top || rect.top >= bottom ||
+                    rect.right <= 0 || rect.left >= window.innerWidth) continue;
+                if (x != null) {
+                    if (rect.left <= x && x < rect.right && rect.top <= y && y < rect.bottom) return i;
+                } else if (rect.top < bestTop) {
+                    first = i;
+                    bestTop = rect.top;
+                }
+            }
+        }
+        return first;
+    };
 
     window.highlightFromCfi = function (cfi, textToHighlight, startOffset) {
         console.log(`$ {
@@ -2567,7 +2605,13 @@
 
             : Highlight successful. Scrolling into view.`);
 
-            highlightSpan.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+            const alreadyVisible = window.readerSpeechChunks && Array.from(highlightSpan.getClientRects()).some(
+                rect => rect.height && rect.width && rect.bottom > (window.visualViewport?.offsetTop || 0) &&
+                    rect.top < (window.visualViewport?.offsetTop || 0) + (window.visualViewport?.height || window.innerHeight)
+            );
+            if (!window.readerSpeechManualScroll && !alreadyVisible) {
+                highlightSpan.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+            }
             return "JS: Highlight successful.";
         } catch (e) {
             const errorMsg = "JS: Error during highlightFromCfi: " + e.message;
