@@ -128,6 +128,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import com.aryan.reader.shared.ui.SharedReaderEpubBottomBarHeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -412,6 +414,7 @@ internal fun EpubRenderState.EpubReaderRenderSurfaces(
     fragmentJumpLocatorFn: (Int, String?, String?) -> SharedReaderLocator,
     paginatedJumpLocatorForPageFn: (Int, Locator?, Int?, Boolean) -> SharedReaderLocator?,
     recordEpubJumpFn: (SharedReaderLocator?, SharedReaderLocator?) -> Unit,
+    bottomToolbarEmpty: Boolean,
     onOverviewPageSelected: ((Int) -> Unit)?,
     turnReaderPage: suspend (Int) -> Unit,
     onSyncToChunk: ((String, Int, Int) -> Unit)?,
@@ -1939,6 +1942,13 @@ internal fun EpubRenderState.EpubReaderRenderSurfaces(
                     }
 
                     RenderMode.PAGINATED -> {
+                        // Center the preview in the reclaimed space without remeasuring the reading page.
+                        val overviewOffset by animateDpAsState(
+                            if (bottomToolbarEmpty && onOverviewPageSelected != null)
+                                SharedReaderEpubBottomBarHeight / 2 else 0.dp,
+                            animationSpec = tween(motionPolicy.durationMillis(220)),
+                            label = "Overview vertical position"
+                        )
                         val pageInfoReserve = if (
                             shouldReserveEpubPageInfoBarSpace(prefs.pageInfoMode, showBars, isNativeVerticalMode)
                         ) pageInfoBarHeight else 0.dp
@@ -1954,6 +1964,7 @@ internal fun EpubRenderState.EpubReaderRenderSurfaces(
                                 .fillMaxSize()
                                 .padding(top = contentTopPadding)
                                 .padding(bottom = contentBottomPadding)
+                                .offset { IntOffset(0, overviewOffset.roundToPx()) }
                                 .testTag("ReaderContainer")
                         ) {
                             PaginatedReaderScreen(

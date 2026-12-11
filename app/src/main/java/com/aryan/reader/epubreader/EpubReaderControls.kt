@@ -64,7 +64,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Remove
@@ -528,6 +527,25 @@ fun EpubJumpHistoryBar(
     }
 }
 
+@Composable
+internal fun rememberEpubBottomTools(
+    hiddenTools: Set<String>,
+    toolOrder: List<ReaderTool>,
+    bottomTools: Set<String>,
+): List<ReaderTool> {
+    val aiAvailable = areReaderAiFeaturesEnabled(LocalContext.current)
+    return remember(hiddenTools, toolOrder, bottomTools, aiAvailable) {
+        val prefs = epubReaderToolbarPreferences(hiddenTools, toolOrder, bottomTools)
+        sharedEpubToolbarTools(
+            toolOrder = prefs.toolOrder,
+            toolbarTools = epubToolbarTools,
+            hiddenToolNamesOrIds = prefs.hiddenToolIds,
+            bottomToolNamesOrIds = prefs.bottomToolIds,
+            placement = SharedReaderToolbarPlacement.BOTTOM,
+        ).filter { it != ReaderTool.AI_FEATURES || aiAvailable }
+    }
+}
+
 /**
  * Android adapter over the shared EPUB bottom bar.
  *
@@ -558,33 +576,15 @@ fun EpubReaderBottomBar(
     onOpenScreenOrientation: () -> Unit,
     onOpenPerceptionLines: () -> Unit,
     perceptionLinesVisible: Boolean,
-    hiddenTools: Set<String>,
-    toolOrder: List<ReaderTool>,
-    bottomTools: Set<String>,
+    tools: List<ReaderTool>,
     /** Navigation-bar height painted by the bar's own surface; 0.dp when the bars are hidden. */
     bottomInset: Dp = 0.dp,
     modifier: Modifier = Modifier,
     readerMotionPolicy: ReaderMotionPolicy = ReaderMotionPolicy(),
 ) {
     val context = LocalContext.current
-    val toolbarPreferences = remember(hiddenTools, toolOrder, bottomTools) {
-        epubReaderToolbarPreferences(
-            hiddenTools = hiddenTools,
-            toolOrder = toolOrder,
-            bottomTools = bottomTools,
-        )
-    }
-    val tools = remember(toolbarPreferences) {
-        sharedEpubToolbarTools(
-            toolOrder = toolbarPreferences.toolOrder,
-            toolbarTools = epubToolbarTools,
-            hiddenToolNamesOrIds = toolbarPreferences.hiddenToolIds,
-            bottomToolNamesOrIds = toolbarPreferences.bottomToolIds,
-            placement = SharedReaderToolbarPlacement.BOTTOM,
-        )
-    }
     SharedReaderBarVisibility(
-        visible = isVisible,
+        visible = isVisible && tools.isNotEmpty(),
         edge = SharedReaderBarEdge.BOTTOM,
         motionPolicy = readerMotionPolicy,
         modifier = modifier
@@ -639,6 +639,8 @@ fun EpubReaderBottomBar(
  */
 @Composable
 fun EpubReaderPageSlider(
+    showBookPageCount: Boolean,
+    onOpenChapters: () -> Unit,
     isVisible: Boolean,
     totalPages: Int,
     sliderCurrentPage: Float,
@@ -678,6 +680,16 @@ fun EpubReaderPageSlider(
         modifier = modifier
     ) {
         SharedMobileEpubSlider(
+            showBookPageCount = showBookPageCount,
+            leadingContent = {
+                IconButton(onClick = onOpenChapters, modifier = Modifier.size(40.dp)) {
+                    Icon(
+                        SharedReaderIcons.Chapters,
+                        contentDescription = stringResource(R.string.content_desc_chapters_menu),
+                        tint = if (contentColor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else contentColor,
+                    )
+                }
+            },
             pageIndex = current.pageIndex,
             pageCount = current.pageCount,
             isTwoPageSpread = isTwoPageSpread,
@@ -888,7 +900,7 @@ private fun ToolPreviewIcon(tool: ReaderTool, isSliderActive: Boolean = false) {
             modifier = Modifier.size(20.dp),
             tint = if (isSliderActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
         )
-        ReaderTool.TOC -> Icon(Icons.Default.Menu, contentDescription = title, modifier = Modifier.size(20.dp))
+        ReaderTool.TOC -> Icon(SharedReaderIcons.Chapters, contentDescription = title, modifier = Modifier.size(20.dp))
         ReaderTool.FORMAT -> Icon(painterResource(id = R.drawable.format_size), contentDescription = title, modifier = Modifier.size(20.dp))
         ReaderTool.SEARCH -> Icon(Icons.Default.Search, contentDescription = title, modifier = Modifier.size(20.dp))
         ReaderTool.AI_FEATURES -> Icon(painterResource(id = R.drawable.ai), contentDescription = title, modifier = Modifier.size(20.dp))

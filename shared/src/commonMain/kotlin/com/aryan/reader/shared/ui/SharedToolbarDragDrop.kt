@@ -585,7 +585,7 @@ fun SharedPdfToolbarDragIcon(tool: PdfReaderTool) {
         PdfReaderTool.BRIGHTNESS -> SharedReaderIcons.Contrast
         PdfReaderTool.LOCK_PANNING -> Icons.Default.LockOpen
         PdfReaderTool.SLIDER -> Icons.Default.Settings
-        PdfReaderTool.TOC -> Icons.Default.Menu
+        PdfReaderTool.TOC -> SharedReaderIcons.Chapters
         PdfReaderTool.SEARCH -> Icons.Default.Search
         PdfReaderTool.HIGHLIGHT_ALL -> Icons.Default.SelectAll
         PdfReaderTool.AI_FEATURES -> Icons.Default.Ai
@@ -610,7 +610,7 @@ fun SharedEpubToolbarDragIcon(tool: ReaderTool) {
         // Same contrast glyph the bar shows for brightness; the generic "tune" sliders read as settings.
         ReaderTool.BRIGHTNESS -> SharedReaderIcons.Contrast
         ReaderTool.SLIDER -> SharedReaderIcons.Slider
-        ReaderTool.TOC -> Icons.Default.Menu
+        ReaderTool.TOC -> SharedReaderIcons.Chapters
         ReaderTool.FORMAT -> SharedReaderIcons.FormatSize
         ReaderTool.SEARCH -> Icons.Default.Search
         ReaderTool.AI_FEATURES -> Icons.Default.Ai

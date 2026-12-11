@@ -411,7 +411,7 @@ fun EpubReaderSearchEffects(
 fun EpubReaderSearchOverlay(
     searchState: SearchState,
     onNavigateResult: (Int) -> Unit,
-    bottomPadding: Dp,
+    bottomChromePadding: Dp,
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
 
@@ -447,7 +447,7 @@ fun EpubReaderSearchOverlay(
             exit = fadeOut(),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(bottom = bottomPadding + 45.dp + 16.dp, end = 16.dp)
+                .padding(bottom = bottomChromePadding + 16.dp, end = 16.dp)
         ) {
             SearchNavigationControls(
                 searchState = searchState,

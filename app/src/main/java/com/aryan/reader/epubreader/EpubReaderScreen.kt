@@ -192,7 +192,6 @@ import com.aryan.reader.shared.ui.rememberAnimatedDpState
 import com.aryan.reader.shared.ui.DebugMarketingTheme
 import com.aryan.reader.shared.ui.DebugMarketingThemeState
 import com.aryan.reader.shared.ui.SharedAnnotationExportFormatDialog
-import com.aryan.reader.shared.ui.rememberSharedReaderClockTime
 import com.aryan.reader.shared.ui.sharedAnnotationExportFormatOptions
 import com.aryan.reader.data.CustomFontEntity
 import com.aryan.reader.epub.EpubBook
@@ -290,9 +289,9 @@ import com.aryan.reader.shared.ui.SharedMobileReaderRecoveryGate
 import com.aryan.reader.shared.ui.rememberReaderMotionPolicy
 import com.aryan.reader.shared.ui.SharedPerceptionLinesOverlay
 import com.aryan.reader.shared.ui.SharedPerceptionLinesSheet
-import com.aryan.reader.shared.ui.SharedReaderPageInfoBarRow
 import com.aryan.reader.shared.ui.SharedReaderPageInfoBarSidePadding
-import com.aryan.reader.shared.ui.sharedMobileEpubBottomChromePadding
+import com.aryan.reader.shared.ui.SharedReaderEpubBottomBarHeight
+import com.aryan.reader.shared.ui.sharedMobileEpubSliderBottomPadding
 import com.aryan.reader.shared.ui.sharedMobileEpubMediaOverlayBottomPadding
 import com.aryan.reader.shared.ui.sharedMobileEpubPageInfoBarContentHeight
 import com.aryan.reader.shared.ui.sharedMobileEpubPageInfoCornerClearance
@@ -756,6 +755,8 @@ fun EpubReaderHost(
     }
 
     val bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bottomBarTools = rememberEpubBottomTools(dictTools.hiddenTools, dictTools.toolOrder, dictTools.bottomTools)
+    val bottomChromePadding = bottomPadding + if (bottomBarTools.isEmpty()) 0.dp else SharedReaderEpubBottomBarHeight
     val roundedCornerBottomPadding = rememberBottomRoundedCornerPadding(view)
     val pageInfoCornerBottomPadding = roundedCornerBottomPadding.coerceAtMost(8.dp)
 
@@ -928,6 +929,11 @@ fun EpubReaderHost(
     }
 
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val openChapters: () -> Unit = {
+        scope.launch {
+            if (motionPolicy.animationsEnabled) drawerState.open() else drawerState.snapTo(DrawerValue.Open)
+        }
+    }
     // A reflowed PDF is a reading mode of a fixed-layout document, not a book of its own: neither
     // the drawer nor the tab strip may offer or own a text tab while one is open.
     val reflowSession = uiState.selectedBookId?.isDerivedReflowBookId() == true
@@ -4657,6 +4663,7 @@ fun EpubReaderHost(
             fragmentJumpLocatorFn = ::fragmentJumpLocator,
             paginatedJumpLocatorForPageFn = ::paginatedJumpLocatorForPage,
             recordEpubJumpFn = ::recordEpubJump,
+            bottomToolbarEmpty = bottomBarTools.isEmpty(),
             onOverviewPageSelected = if (pageOverviewOpen) { spread ->
                 val changeSpeech = isTtsSessionActive && syncSpeechOnTurn && overviewOrigin != null &&
                     spread != overviewOrigin && isActiveReaderTtsForCurrentBook()
@@ -5888,13 +5895,14 @@ fun EpubReaderHost(
 
                 val pageInfoChromeTopPadding =
                     if (prefs.pageInfoPosition == PageInfoPosition.TOP && showBars) 55.dp else 0.dp
+                val paddingAboveJumpBar = sharedMobileEpubSliderBottomPadding(bottomChromePadding, isEpubJumpHistoryVisible)
                 val pageInfoChromeBottomPadding =
                     if (prefs.pageInfoPosition == PageInfoPosition.BOTTOM && showBars) {
-                        bottomPadding + 45.dp + if (isEpubJumpHistoryVisible) 40.dp else 0.dp
+                        paddingAboveJumpBar
                     } else {
                         0.dp
                     }
-                val readerClockTime = rememberSharedReaderClockTime()
+                var showingBookPages by rememberSaveable(bookId) { mutableStateOf(false) }
 
                 // Page Info Bar (Vertical)
                 AnimatedVisibility(
@@ -5919,13 +5927,7 @@ fun EpubReaderHost(
                             .height(pageInfoBarHeight)
                             .background(infoBarBgColor)
                             .then(activeTextureModifier)
-                            // The clock and the percentage are pinned to the very
-                            // edges, so they are the only parts of the reader that can
-                            // sit under a cutout or a gesture-nav pill, and the only
-                            // ones the corner curve can slice. The toolbar beside this
-                            // bar already takes navigationBars horizontally
-                            // (EpubReaderControls); safeDrawing adds the cutout on top
-                            // of that and is what iOS's bar uses too.
+                            // Keep both edge labels inside the system insets and rounded corners.
                             .windowInsetsPadding(
                                 WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
                             )
@@ -5944,8 +5946,7 @@ fun EpubReaderHost(
                         contentAlignment = Alignment.Center
                     ) {
                         val chapterTitle =
-                            chapters.getOrNull(currentChapterIndex)?.title?.trim()
-                                ?: "Chapter"
+                            footerChapterTitle(chapters.getOrNull(currentChapterIndex)?.title, currentChapterIndex)
 
                         val displayPageInfo = when {
                             isNativeVerticalMode && nativeVerticalDisplayPageInfo != null ->
@@ -5961,14 +5962,18 @@ fun EpubReaderHost(
                                 null
                             }
 
-                        SharedReaderPageInfoBarRow(
-                            clockText = readerClockTime,
-                            titleText = "$chapterTitle$displayPageInfo",
-                            progressText = progressText,
-                            color = effectiveText.copy(alpha = 0.8f),
-                            contentHeight = pageInfoBarContentHeight,
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        val pageText = when {
+                            !showingBookPages -> "$chapterTitle$displayPageInfo"
+                            isNativeVerticalMode && nativeVerticalTotalPages > 0 ->
+                                stringResource(R.string.epub_book_pages, (nativeVerticalCurrentPage + 1).toString(), nativeVerticalTotalPages)
+                            !isNativeVerticalMode && !isChapterParsing && currentScrollHeightValue > 0 && currentClientHeightValue > 0 ->
+                                webBookPageLabel(chapters, currentChapterIndex, currentPageInChapter, totalPagesInCurrentChapter,
+                                    configuration.screenWidthDp, currentClientHeightValue, format.currentFontSizeEm, format.currentLineHeight)
+                            else -> "—"
+                        }
+                        EpubPageInfoRow(pageText, progressText, effectiveText.copy(alpha = 0.8f), showingBookPages) {
+                            showingBookPages = !showingBookPages
+                        }
                     }
                 }
 
@@ -6014,10 +6019,15 @@ fun EpubReaderHost(
                         val bookPaginator = paginator as? BookPaginator
                         val chapterIndex = currentChapterInPaginatedMode
 
-                        val textToShow = if (bookPaginator != null && chapterIndex != null) {
+                        val textToShow = if (showingBookPages && totalBookPageCount() > 0) {
+                            val pages = currentSpreadBookPages()
+                            val first = currentSpreadFirstBookPage() + 1
+                            val last = (pages.lastOrNull()?.plus(1) ?: first)
+                            val position = if (first == last) "$first" else "$first–$last"
+                            stringResource(R.string.epub_book_pages, position, totalBookPageCount())
+                        } else if (bookPaginator != null && chapterIndex != null) {
                             val chapterTitle =
-                                chapters.getOrNull(chapterIndex)?.title?.trim()
-                                    ?: stringResource(R.string.chapter)
+                                footerChapterTitle(chapters.getOrNull(chapterIndex)?.title, chapterIndex)
                             val totalPagesInChapter = bookPaginator.chapterPageCounts[chapterIndex]
                             val chapterStartPage = bookPaginator.chapterStartPageIndices[chapterIndex]
 
@@ -6041,7 +6051,7 @@ fun EpubReaderHost(
                                 chapterTitle
                             }
                         } else {
-                            stringResource(R.string.page_number_of_total, currentSpreadFirstBookPage() + 1, totalBookPageCount())
+                            if (totalBookPageCount() > 0) stringResource(R.string.epub_book_pages, (currentSpreadFirstBookPage() + 1).toString(), totalBookPageCount()) else "—"
                         }
 
                         // Right-aligned Percentage
@@ -6080,14 +6090,9 @@ fun EpubReaderHost(
                             null
                         }
 
-                        SharedReaderPageInfoBarRow(
-                            clockText = readerClockTime,
-                            titleText = textToShow,
-                            progressText = progressText,
-                            color = effectiveText.copy(alpha = 0.8f),
-                            contentHeight = pageInfoBarContentHeight,
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        EpubPageInfoRow(textToShow, progressText, effectiveText.copy(alpha = 0.8f), showingBookPages) {
+                            showingBookPages = !showingBookPages
+                        }
                     }
                 }
 
@@ -6105,7 +6110,7 @@ fun EpubReaderHost(
                     EpubReaderSearchOverlay(
                         searchState = searchState,
                         onNavigateResult = { index -> navigateToSearchResult(index) },
-                        bottomPadding = bottomPadding,
+                        bottomChromePadding = bottomChromePadding,
                     )
                 }
 
@@ -6383,11 +6388,7 @@ fun EpubReaderHost(
                     perceptionLinesVisible = perceptionLines.enabled,
                     onOpenAiHub = { showAiHubSheet = true },
                     onOpenSlider = ::toggleEpubPageSlider,
-                    onOpenDrawer = {
-                        scope.launch {
-                            if (motionPolicy.animationsEnabled) drawerState.open() else drawerState.snapTo(DrawerValue.Open)
-                        }
-                    },
+                    onOpenDrawer = openChapters,
                     onToggleFormat = {
                         navigation.showFormatAdjustmentBars = !navigation.showFormatAdjustmentBars
                         if (navigation.showFormatAdjustmentBars) {
@@ -6423,7 +6424,7 @@ fun EpubReaderHost(
                 )
 
                 val autoScrollPadding = rememberAnimatedDpState(
-                    targetValue = if (showBars) (bottomPadding + 45.dp + 16.dp) else 32.dp,
+                    targetValue = if (showBars) (bottomChromePadding + 16.dp) else 32.dp,
                     durationMillis = motionPolicy.durationMillis(200),
                 )
 
@@ -6434,7 +6435,7 @@ fun EpubReaderHost(
                 )
 
                 val ttsOverlayPadding = rememberAnimatedDpState(
-                    targetValue = if (showBars) bottomPadding + 61.dp +
+                    targetValue = if (showBars) bottomChromePadding + 16.dp +
                         (if (pageOverviewOpen && epubSliderChromeVisible) 52.dp else 0.dp) +
                         (if (pageOverviewOpen && isEpubJumpHistoryVisible) 40.dp else 0.dp) +
                         (if (pageOverviewOpen && isPageInfoVisible && prefs.pageInfoPosition == PageInfoPosition.BOTTOM) pageInfoBarHeight else 0.dp)
@@ -6448,7 +6449,7 @@ fun EpubReaderHost(
                 // painted over the card's lower ~24dp.
                 val mediaOverlayBottomPadding = rememberAnimatedDpState(
                     targetValue = sharedMobileEpubMediaOverlayBottomPadding(
-                        bottomChromePadding = sharedMobileEpubBottomChromePadding(bottomPadding),
+                        bottomChromePadding = bottomChromePadding,
                         // Same condition the page info bar itself uses to sit at the bottom, so the
                         // reserve and the thing it reserves for can never disagree.
                         pageInfoReserve = if (
@@ -6711,7 +6712,7 @@ fun EpubReaderHost(
                 EpubJumpHistoryBar(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(bottom = bottomPadding + 45.dp),
+                        .padding(bottom = bottomChromePadding),
                     showStandardBars = showBars,
                     searchStateActive = searchState.isSearchActive,
                     backLabel = epubJumpBackLabel,
@@ -6738,7 +6739,7 @@ fun EpubReaderHost(
                         .padding(
                             start = 12.dp,
                             end = 12.dp,
-                            bottom = bottomPadding + if (showBars) 57.dp else 12.dp,
+                            bottom = (if (showBars) bottomChromePadding else bottomPadding) + 12.dp,
                         ),
                 )
 
@@ -6746,20 +6747,14 @@ fun EpubReaderHost(
                 EpubReaderBottomBar(
                     isVisible = showBars,
                     isTtsSessionActive = isTtsSessionActive,
-                    hiddenTools = dictTools.hiddenTools,
-                    toolOrder = dictTools.toolOrder,
-                    bottomTools = dictTools.bottomTools,
+                    tools = bottomBarTools,
                     isSliderActive = isPageSliderVisible,
                     onOpenAiHub = { showAiHubSheet = true },
                     onOpenDictionarySettings = { dictTools.showDictionarySettingsSheet = true },
                     onOpenThemeSettings = { showThemePanel = true },
                     onOpenBrightness = { showBrightnessSheet = true },
                     onOpenSlider = ::toggleEpubPageSlider,
-                    onOpenDrawer = {
-                        scope.launch {
-                            if (motionPolicy.animationsEnabled) drawerState.open() else drawerState.snapTo(DrawerValue.Open)
-                        }
-                    },
+                    onOpenDrawer = openChapters,
                     onOpenScreenOrientation = { prefs.showScreenOrientationSheet = true },
                     onOpenPerceptionLines = { showPerceptionLinesSheet = true },
                     perceptionLinesVisible = perceptionLines.enabled,
@@ -7003,6 +6998,7 @@ fun EpubReaderHost(
                 )
 
                 EpubReaderPageSliderLayer(
+                    onOpenChapters = openChapters,
                     navigation = navigation,
                     scope = scope,
                     isVisible = epubSliderChromeVisible,
@@ -7019,8 +7015,7 @@ fun EpubReaderHost(
                     nativeVerticalTotalPages = nativeVerticalTotalPages,
                     clientHeightPx = currentClientHeightValue,
                     webViewRefForTts = webViewRefForTts,
-                    bottomPadding = bottomPadding,
-                    isJumpHistoryVisible = isEpubJumpHistoryVisible,
+                    paddingAboveJumpBar = paddingAboveJumpBar,
                     isPageInfoVisible = isPageInfoVisible,
                     pageInfoPosition = prefs.pageInfoPosition,
                     pageInfoBarHeight = pageInfoBarHeight,

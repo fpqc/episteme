@@ -50,7 +50,6 @@ import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -1551,7 +1550,7 @@ fun SharedMobileAudiobookPlayerSheet(
                         onClick = { if (isActive) showSpeedDialog = true },
                     )
                     PlayerDockAction(
-                        icon = Icons.Default.Menu,
+                        icon = SharedReaderIcons.Chapters,
                         label = if (chapters.size > 1) {
                             readerString("listen_chapter_number", "Chapter %1\$d", currentChapterIndex + 1)
                         } else {
@@ -2454,7 +2453,7 @@ fun SharedMobileTtsPlayerSheet(
                     onClick = { showSpeedDialog = true },
                 )
                 PlayerDockAction(
-                    icon = Icons.Default.Menu,
+                    icon = SharedReaderIcons.Chapters,
                     label = if (isActive) {
                         readerString("listen_chapter_number", "Chapter %1\$d", playback.chapterIndex + 1)
                     } else {
