@@ -59,7 +59,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Remove
@@ -634,6 +633,7 @@ fun EpubReaderBottomBar(
  */
 @Composable
 fun EpubReaderPageSlider(
+    showBookPageCount: Boolean,
     onOpenChapters: () -> Unit,
     isVisible: Boolean,
     totalPages: Int,
@@ -674,10 +674,11 @@ fun EpubReaderPageSlider(
         modifier = modifier
     ) {
         SharedMobileEpubSlider(
+            showBookPageCount = showBookPageCount,
             leadingContent = {
                 IconButton(onClick = onOpenChapters, modifier = Modifier.size(40.dp)) {
                     Icon(
-                        Icons.Default.Menu,
+                        SharedReaderIcons.Chapters,
                         contentDescription = stringResource(R.string.content_desc_chapters_menu),
                         tint = if (contentColor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else contentColor,
                     )
@@ -893,7 +894,7 @@ private fun ToolPreviewIcon(tool: ReaderTool, isSliderActive: Boolean = false) {
             modifier = Modifier.size(20.dp),
             tint = if (isSliderActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
         )
-        ReaderTool.TOC -> Icon(Icons.Default.Menu, contentDescription = title, modifier = Modifier.size(20.dp))
+        ReaderTool.TOC -> Icon(SharedReaderIcons.Chapters, contentDescription = title, modifier = Modifier.size(20.dp))
         ReaderTool.FORMAT -> Icon(painterResource(id = R.drawable.format_size), contentDescription = title, modifier = Modifier.size(20.dp))
         ReaderTool.SEARCH -> Icon(Icons.Default.Search, contentDescription = title, modifier = Modifier.size(20.dp))
         ReaderTool.AI_FEATURES -> Icon(painterResource(id = R.drawable.ai), contentDescription = title, modifier = Modifier.size(20.dp))
