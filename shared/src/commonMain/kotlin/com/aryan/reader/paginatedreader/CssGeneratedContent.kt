@@ -87,13 +87,35 @@ internal fun decodeCssStringToken(raw: String): String {
     return result.toString()
 }
 
-/**
- * Materializes the string and attr() parts currently supported by generated
- * content. Unsupported content functions are ignored, matching the parser's
- * existing conservative behavior.
- */
+/** CSS quote depth belongs to the document and spans generated content on different elements. */
+internal class CssQuoteDepth {
+    private var depth = 0
+
+    fun consume(keyword: String): String? = when (keyword) {
+        "open-quote", "no-open-quote" -> {
+            val opening = if (depth == 0) "“" else "‘"
+            depth++
+            if (keyword == "open-quote") opening else ""
+        }
+        "close-quote", "no-close-quote" -> {
+            if (depth == 0) {
+                ""
+            } else {
+                depth--
+                when {
+                    keyword == "no-close-quote" -> ""
+                    depth == 0 -> "”"
+                    else -> "’"
+                }
+            }
+        }
+        else -> null
+    }
+}
+
 internal fun materializeCssGeneratedContent(
     rawContent: String?,
+    quoteDepth: CssQuoteDepth = CssQuoteDepth(),
     attributeReader: (String) -> String?
 ): String? {
     if (rawContent.isNullOrBlank()) return null
@@ -141,11 +163,17 @@ internal fun materializeCssGeneratedContent(
             }
 
             else -> {
-                val attrStart = cursor
-                while (cursor < content.length && content[cursor].isLetter()) cursor++
-                val functionName = content.substring(attrStart, cursor)
-                skipWhitespace()
-                if (functionName.equals("attr", ignoreCase = true) && cursor < content.length && content[cursor] == '(') {
+                val start = cursor
+                while (cursor < content.length && (content[cursor].isLetterOrDigit() || content[cursor] in "-_")) cursor++
+                val name = content.substring(start, cursor).lowercase()
+                val mark = if (content.getOrNull(cursor) == '(') null else quoteDepth.consume(name)
+                if (mark != null) {
+                    result.append(mark)
+                    matchedToken = true
+                    continue
+                }
+                if (name == "attr") skipWhitespace()
+                if (name == "attr" && content.getOrNull(cursor) == '(') {
                     val openParen = cursor++
                     var depth = 1
                     var quote: Char? = null
