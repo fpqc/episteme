@@ -670,7 +670,7 @@ internal fun DesktopWebViewRuntimeIndicator(
         !desktopEpubWebViewUsesNativeSwtBrowser(platform) ->
             readerString("desktop_webview_unsupported", "Embedded webview is unavailable on this desktop platform.")
         state.errorMessage != null -> readerString("desktop_webview_start_error", "Embedded webview could not start: %1\$s", state.errorMessage)
-        state.restartRequired -> readerString("desktop_webview_restart_required", "Embedded webview installed. Restart Episteme to finish setup.")
+        state.restartRequired -> readerString("desktop_webview_restart_required", "Embedded webview installed. Restart Doxa to finish setup.")
         state.downloadProgress >= 0f -> readerString("desktop_webview_preparing_progress", "Preparing bundled embedded webview %1\$d%%", state.downloadProgress.toInt())
         else -> readerString("desktop_webview_preparing", "Preparing embedded webview...")
     }

@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * The debug-only "Episteme / Night Shift" marketing palette.
+ * The debug-only "Doxa / Night Shift" marketing palette.
  *
  * This is deliberately not an M3 seed: the acid/cyan/magenta roles are chosen
  * by hand for screenshots and would not survive tonal generation (the seed

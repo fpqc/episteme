@@ -16,7 +16,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Locks the debug marketing palette to the "Episteme / Night Shift" reference.
+ * Locks the debug marketing palette to the "Doxa / Night Shift" reference.
  *
  * The values are hand-picked rather than generated, so a well-meaning refactor
  * to `sharedAppColorScheme` would silently change every store screenshot. The

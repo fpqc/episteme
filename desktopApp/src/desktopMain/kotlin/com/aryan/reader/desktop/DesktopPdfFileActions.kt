@@ -152,7 +152,7 @@ internal fun saveDesktopPdfCopy(
 internal fun printDesktopPdfDocument(document: DesktopPdfDocument) {
     require(document.formatLabel == "PDF") { "Only PDF files can be printed from the PDF reader." }
     val job = PrinterJob.getPrinterJob()
-    job.jobName = "Episteme - ${document.title}"
+    job.jobName = "Doxa - ${document.title}"
     val printableBook = Book()
     val pageFormat = job.defaultPage()
     for (pageIndex in 0 until document.pageCount) {

@@ -138,7 +138,7 @@ final class LocalStoreKitController: ObservableObject {
             publish(); return
         }
         guard productID != ProductID.pro || !(isProUnlocked || localTestingProUnlocked) else {
-            status = "Pro is already active on this Episteme account."
+            status = "Pro is already active on this Doxa account."
             publish(); return
         }
         // Android parity: a new purchase attempt clears a previous conflict
@@ -182,7 +182,7 @@ final class LocalStoreKitController: ObservableObject {
 
     private func restore() async {
         guard currentFirebaseUserExists else {
-            status = "Sign in to the Episteme account that owns the purchase before restoring."
+            status = "Sign in to the Doxa account that owns the purchase before restoring."
             publish(); return
         }
         isPurchasing = true
@@ -225,7 +225,7 @@ final class LocalStoreKitController: ObservableObject {
             }
             await reconcileUnfinishedTransactions(expectedAccountToken: token)
             await refreshServerEntitlements()
-            status = "Purchases restored for this Episteme account."
+            status = "Purchases restored for this Doxa account."
         } catch {
             status = "Restore failed: \(error.localizedDescription)"
         }
@@ -648,7 +648,7 @@ final class LocalStoreKitController: ObservableObject {
 
     private func userFacingPurchaseError(_ error: Error) -> String {
         if case BillingError.accountMismatch = error {
-            return "This purchase belongs to another Episteme account. Sign in to that account or use account recovery; nothing was transferred."
+            return "This purchase belongs to another Doxa account. Sign in to that account or use account recovery; nothing was transferred."
         }
         return "Purchase failed: \(error.localizedDescription)"
     }
@@ -662,7 +662,7 @@ final class LocalStoreKitController: ObservableObject {
             case .signInRequired: return "Sign in with Apple or Google first."
             case .unverifiedTransaction: return "The App Store transaction could not be verified."
             case .revokedTransaction: return "This purchase has been refunded or revoked."
-            case .accountMismatch: return "The purchase is linked to another Episteme account."
+            case .accountMismatch: return "The purchase is linked to another Doxa account."
             case .invalidServerResponse: return "The purchase server returned an invalid response."
             case .serverRejected(let message): return message
             }

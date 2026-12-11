@@ -10,13 +10,13 @@
       "internalID" : "DD55B468-430F-4F34-AF88-D905415C123F",
       "localizations" : [
         {
-          "description" : "Unlock Episteme Pro features with a one-time purchase.",
-          "displayName" : "Episteme Pro Lifetime",
+          "description" : "Unlock Doxa Pro features with a one-time purchase.",
+          "displayName" : "Doxa Pro Lifetime",
           "locale" : "en_US"
         }
       ],
       "productID" : "episteme_pro_lifetime",
-      "referenceName" : "Episteme Pro Lifetime",
+      "referenceName" : "Doxa Pro Lifetime",
       "type" : "NonConsumable"
     },
     {

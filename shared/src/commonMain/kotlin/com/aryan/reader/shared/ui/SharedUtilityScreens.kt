@@ -702,13 +702,13 @@ fun SharedSupportProjectScreen(
 ) {
     SharedScreenScaffold(
         title = readerString("drawer_support_project", "Support project"),
-        subtitle = readerString("desktop_support_project_desc", "Ways to support Episteme development"),
+        subtitle = readerString("desktop_support_project_desc", "Ways to support the upstream project"),
         modifier = modifier
     ) {
         SharedUtilityHeader(
             icon = { Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.size(52.dp)) },
-            title = readerString("desktop_support_episteme", "Support Episteme"),
-            body = readerString("desktop_support_episteme_desc", "Contributions help me improve Episteme across all platforms.")
+            title = readerString("desktop_support_episteme", "Support the upstream Episteme project"),
+            body = readerString("desktop_support_episteme_desc", "Contributions support the original Episteme developer.")
         )
         SharedUtilityOptionCard(
             title = readerString("desktop_github_sponsors", "GitHub Sponsors"),
@@ -738,7 +738,7 @@ fun SharedAboutScreen(
     modifier: Modifier = Modifier
 ) {
     SharedScreenScaffold(
-        title = readerString("about_title", "About Episteme"),
+        title = readerString("about_title", "About Doxa"),
         subtitle = subtitle,
         modifier = modifier
     ) {
@@ -763,7 +763,7 @@ fun SharedAboutScreen(
                     }
                 }
                 Column {
-                    Text(readerString("app_name", "Episteme"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(readerString("app_name", "Doxa"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text(versionName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(buildLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -788,7 +788,7 @@ fun SharedAboutScreen(
         if (onOpenPrivacyPolicy != null) {
             SharedUtilityOptionCard(
                 title = readerString("legal_privacy_policy", "Privacy Policy"),
-                body = readerString("about_privacy_desc", "How Episteme handles data for this edition."),
+                body = readerString("about_privacy_desc", "How Doxa handles data for this edition."),
                 icon = { Icon(Icons.Default.Policy, contentDescription = null, modifier = Modifier.size(28.dp)) },
                 onClick = onOpenPrivacyPolicy
             )

@@ -65,7 +65,7 @@ class DesktopBuildProfileTest {
 
         val onlineOssProfile = DesktopBuildProfile(
             flavor = "oss-online",
-            appName = "Episteme oss",
+            appName = "Doxa oss",
             buildLabel = "OSS edition",
             featurePolicy = onlineOssPolicy
         )
@@ -86,7 +86,7 @@ class DesktopBuildProfileTest {
         assertFalse(
             DesktopBuildProfile(
                 flavor = "oss-online",
-                appName = "Episteme oss",
+                appName = "Doxa oss",
                 buildLabel = "OSS edition",
                 featurePolicy = onlineOssPolicy
             ).creditBackedCloudTtsControlsAvailable

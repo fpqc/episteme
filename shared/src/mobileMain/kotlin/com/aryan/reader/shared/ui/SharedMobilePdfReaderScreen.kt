@@ -680,7 +680,7 @@ fun SharedMobilePdfReaderHost(
     walletMigrated: Boolean = false,
     /**
      * Android parity (PdfToolbars includeDebugActions = BuildConfig.DEBUG):
-     * debug builds expose the "Try Episteme" demo artwork action.
+     * debug builds expose the "Try Doxa" demo artwork action.
      */
     isDebugBuild: Boolean = false,
     /**
@@ -1295,7 +1295,7 @@ fun SharedMobilePdfReaderHost(
     }
 
     // Android parity (PdfViewerScreen onGenerateDemoAnnotations + onImportSvg
-    // demo_art.svg): debug-only "Try Episteme!" ink artwork on the current
+    // demo_art.svg): debug-only "Try Doxa!" ink artwork on the current
     // pdf page. Each stroke dispatches AnnotationAdded so undo/redo + sidecar
     // persistence behave like hand-drawn ink.
     fun drawDebugDemoAnnotations() {
@@ -5622,7 +5622,7 @@ private fun SharedMobilePdfReaderTopBar(
                         }
                         if (isDebugBuild) {
                             // Android parity (PdfToolbars includeDebugActions):
-                            // debug-only "Try Episteme!" demo artwork.
+                            // debug-only "Try Doxa!" demo artwork.
                             SharedMobilePdfTopToolButton(
                                 readerString("tooltip_demo_annotations", "Demo annotations"),
                                 onDrawDebugDemoAnnotations,
@@ -5888,7 +5888,7 @@ private fun SharedMobilePdfReaderTopBar(
                 }
                 if (isDebugBuild) {
                     // Android parity (PdfToolbars import_svg/demo_annotations):
-                    // debug-only "Try Episteme!" demo artwork.
+                    // debug-only "Try Doxa!" demo artwork.
                     SharedMobilePdfOverflowItem(
                         readerString("tooltip_demo_annotations", "Demo annotations"),
                         leadingIcon = { Icon(Icons.Filled.BugReport, contentDescription = null) },

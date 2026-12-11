@@ -1648,7 +1648,7 @@ class ReaderIosBridge internal constructor(
         val unifiedEntries = IosDiagnosticLogStore.unifiedLogSnapshot(unifiedDiagnosticsProvider)
         val folderEntries = folderDiagnosticsProvider?.invoke()?.trim().orEmpty()
         val content = buildString {
-            appendLine("Episteme iOS diagnostics")
+            appendLine("Doxa iOS diagnostics")
             appendLine("Generated at: ${currentTimestamp()}")
             appendLine("Build: ${iosDiagnosticsBuildDescription()}")
             appendLine("Entries: ${entries.size}")
@@ -7635,7 +7635,7 @@ private fun ReaderIosApp(
                         ),
                         body = readerString(
                             "dialog_out_of_credits_desc",
-                            "You don't have enough balance. Get Episteme Pro for 10 free Summaries per day, or top up your wallet to use Summaries, Cloud TTS and Story Recap.",
+                            "You don't have enough balance. Get Doxa Pro for 10 free Summaries per day, or top up your wallet to use Summaries, Cloud TTS and Story Recap.",
                         ),
                         confirmLabel = readerString("action_get_pro_or_add_credits", "Get Pro / Top Up"),
                         dismissLabel = readerString("action_not_now", "Not now"),
@@ -9206,10 +9206,10 @@ private fun ReaderIosApp(
                         IosUtilityScreen.FEEDBACK -> IosUtilityPage(title = readerString("feedback_title", "Feedback"), onBack = { utilityScreen = null }) {
                             SharedHelpFeedbackScreen(
                                 onOpenGitHubIssues = {
-                                    openSharedMobileExternalUrl("https://github.com/Aryan-Raj3112/episteme/issues")
+                                    openSharedMobileExternalUrl("https://github.com/fpqc/episteme/issues")
                                 },
                                 onEmailSupport = {
-                                    openSharedMobileExternalUrl("mailto:epistemereader@gmail.com?subject=Episteme%20iOS%20feedback")
+                                    openSharedMobileExternalUrl("mailto:epistemereader@gmail.com?subject=Doxa%20iOS%20feedback")
                                 },
                                 modifier = Modifier.fillMaxSize(),
                             )
@@ -9220,10 +9220,10 @@ private fun ReaderIosApp(
                                 buildLabel = iosAppBuildLabel(),
                                 subtitle = readerString("ios_reader_subtitle", "iOS reader"),
                                 onOpenSource = {
-                                    openSharedMobileExternalUrl("https://github.com/Aryan-Raj3112/episteme")
+                                    openSharedMobileExternalUrl("https://github.com/fpqc/episteme/tree/Doxa")
                                 },
                                 onOpenIssues = {
-                                    openSharedMobileExternalUrl("https://github.com/Aryan-Raj3112/episteme/issues")
+                                    openSharedMobileExternalUrl("https://github.com/fpqc/episteme/issues")
                                 },
                                 onOpenPrivacyPolicy = {
                                     openSharedMobileExternalUrl(IosLegalLinks.privacyPolicyUrl)
@@ -9461,7 +9461,7 @@ private fun ReaderIosApp(
             title = readerString("dialog_delete_account", "Delete account?"),
             message = readerString(
                 "dialog_delete_account_desc",
-                "This permanently deletes your Episteme account, cloud books, shelves, fonts, and devices. Remaining credits are lost. App Store purchases are not refunded (refunds are handled by Apple). If you sign in again with the same Apple ID you can restore Pro with Restore Purchases. This cannot be undone.",
+                "This permanently deletes your Doxa account, cloud books, shelves, fonts, and devices. Remaining credits are lost. App Store purchases are not refunded (refunds are handled by Apple). If you sign in again with the same Apple ID you can restore Pro with Restore Purchases. This cannot be undone.",
             ),
             confirmLabel = readerString("action_continue", "Continue"),
             onConfirm = {
@@ -9769,7 +9769,7 @@ private fun IosDeviceLimitReachedOverlay(
             Text(
                 text = readerString(
                     "device_limit_reached_desc",
-                    "To use Episteme Pro on this device, please remove one of your existing registered devices.",
+                    "To use Doxa Pro on this device, please remove one of your existing registered devices.",
                 ),
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
@@ -10065,9 +10065,9 @@ private fun IosAccountScreen(
     onSignOut: () -> Unit,
     onDeleteAccount: () -> Unit,
 ) {
-    IosUtilityPage(title = readerString("account_title", "Episteme Account"), onBack = onBack) {
+    IosUtilityPage(title = readerString("account_title", "Doxa Account"), onBack = onBack) {
         Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
-            Text(readerString("account_title", "Episteme Account"))
+            Text(readerString("account_title", "Doxa Account"))
             Text(
                 account.displayName ?: account.email ?: if (account.uid == null) {
                     readerString("unified_library_signed_out", "Not signed in")
@@ -10113,7 +10113,7 @@ private fun IosAccountScreen(
                 Text(
                     readerString(
                         "account_linking_desc",
-                        "Linking adds another way to sign in to this Episteme account. It does not create or purchase a separate account.",
+                        "Linking adds another way to sign in to this Doxa account. It does not create or purchase a separate account.",
                     ),
                     modifier = Modifier.padding(bottom = 12.dp),
                 )
@@ -10273,7 +10273,7 @@ private fun IosLocalStoreKitScreen(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                readerString("drawer_pro_unlocked", "Episteme Pro"),
+                                readerString("drawer_pro_unlocked", "Doxa Pro"),
                                 color = if (selectedTabIndex == 0) {
                                     MaterialTheme.colorScheme.primary
                                 } else {
@@ -10403,7 +10403,7 @@ private fun IosProTierCard(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    readerString("drawer_pro_unlocked", "Episteme Pro"),
+                    readerString("drawer_pro_unlocked", "Doxa Pro"),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,
@@ -10775,7 +10775,7 @@ private fun IosWalletTierCard(
                 Text(
                     readerString(
                         "sign_in_to_purchase_credits",
-                        "Please sign in to your Episteme account to top up.",
+                        "Please sign in to your Doxa account to top up.",
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,

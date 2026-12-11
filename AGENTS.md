@@ -1,8 +1,8 @@
-# Maintaining the Episteme-MOD patch stack
+# Maintaining the Doxa patch stack
 
 Develop each change on the narrowest branch that can implement and test it. Start an independent feature or fix at the selected `upstream/main` commit. Start a dependent topic at its actual prerequisite. When behavior exists only through the interaction of two features, merge their canonical topics on an integration branch and implement the interaction there.
 
-Each logical patch has one canonical implementation in the ancestry of `episteme-mod`. This rule also applies to its local review successor, `episteme-mod-clean`. The published `episteme-mod` and older topic refs remain available for comparison pending approval of the cleaned history.
+Each logical patch has one canonical implementation in the ancestry of `episteme-mod`. This rule also applies to its successor, `Doxa`. The published `episteme-mod` and older topic refs remain available for comparison pending approval of the cleaned history.
 
 ## Branch ownership
 

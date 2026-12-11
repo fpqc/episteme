@@ -4,11 +4,11 @@ import com.aryan.reader.shared.currentTimestamp
 
 /**
  * Shared port of Android's DemoAnnotationGenerator (app DemoAnnotationGenerator.kt)
- * and demo_art.svg "Try Episteme!" artwork.
+ * and demo_art.svg "Try Doxa!" artwork.
  *
  * Android exposes this behind BuildConfig.DEBUG toolbar actions (bug-report for
  * the hardcoded generator, brush for importing demo_art.svg). Both draw the same
- * single-stroke handwritten "Try Episteme!" with decorative dots + underline.
+ * single-stroke handwritten "Try Doxa!" with decorative dots + underline.
  * iOS debug builds reuse this generator so the artwork matches Android exactly
  * (same 800-unit coordinate space, same centering, same colors/widths).
  */
@@ -30,20 +30,16 @@ object SharedPdfDemoAnnotations {
         Dot(720f, 170f, 5f, argbWithAlpha(0x8B5CF6, 0.6f)),
     )
 
-    // Same stroke data as Android DemoAnnotationGenerator.TEXT_STROKES_DATA ("Try Episteme!").
+    // Same stroke data as Android DemoAnnotationGenerator.TEXT_STROKES_DATA ("Try Doxa!").
     private val textStrokesData = listOf(
         "M 80 115 L 140 115 M 110 115 L 110 175 Q 110 185 115 185",
         "M 150 145 L 150 180 M 150 155 Q 155 145 165 145 Q 172 145 175 150",
         "M 182 148 Q 188 165 195 175 M 208 148 Q 200 165 195 175 L 192 195 Q 188 215 175 212 Q 165 208 172 198",
-        "M 240 110 L 240 180 M 240 110 L 285 110 M 240 145 L 275 145 M 240 180 L 285 180",
-        "M 305 145 L 305 215 M 305 158 Q 305 145 320 145 Q 340 145 345 160 Q 348 170 345 180 Q 340 195 320 195 Q 305 195 305 182",
-        "M 365 145 L 365 180 M 365 130 L 365 132",
-        "M 428 148 Q 418 143 408 145 Q 398 147 395 155 Q 393 162 400 165 Q 410 170 420 168 Q 428 166 430 172 Q 432 180 422 183 Q 412 186 402 182",
-        "M 445 125 L 445 175 Q 445 185 455 185 Q 465 185 470 180 M 435 145 L 460 145",
-        "M 495 165 L 522 165 Q 522 145 508 145 Q 488 145 492 170 Q 495 190 525 185",
-        "M 545 145 L 545 180 M 545 155 Q 545 145 555 145 Q 565 145 565 155 L 565 180 M 565 155 Q 565 145 575 145 Q 585 145 585 155 L 585 180",
-        "M 605 165 L 632 165 Q 632 145 618 145 Q 598 145 602 170 Q 605 190 635 185",
-        "M 660 125 L 660 165 M 660 178 L 660 182",
+        "M 260 112 L 260 182 M 260 112 Q 335 100 335 148 Q 335 192 260 182",
+        "M 367 143 Q 343 144 345 165 Q 347 190 370 184 Q 393 181 391 161 Q 390 141 367 143",
+        "M 410 145 L 449 184 M 449 145 L 409 184",
+        "M 515 148 Q 478 132 474 163 Q 471 191 497 182 Q 516 174 515 148 M 515 146 L 515 181 Q 518 189 527 179",
+        "M 556 114 L 552 164 M 552 180 L 552 184",
     )
 
     private const val UNDERLINE_DATA = "M 180 200 Q 400 220 620 200"

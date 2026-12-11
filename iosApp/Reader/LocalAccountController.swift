@@ -536,7 +536,7 @@ final class LocalAccountController: NSObject, ObservableObject {
                 let code = AuthErrorCode(_bridgedNSError: error as NSError)
                 if code == .credentialAlreadyInUse || code == .accountExistsWithDifferentCredential {
                     publish(
-                        status: "\(providerLabel) belongs to another Episteme account. Nothing was changed; secure account merge is required."
+                        status: "\(providerLabel) belongs to another Doxa account. Nothing was changed; secure account merge is required."
                     )
                     return
                 }
@@ -792,7 +792,7 @@ final class LocalAccountController: NSObject, ObservableObject {
         }
         logAccount("signout_requested source=account_deleted uid=\(Self.uidToken(uid))")
         signOut()
-        publish(status: "Your Episteme account was permanently deleted.")
+        publish(status: "Your Doxa account was permanently deleted.")
     }
 
     /// Calls the purchase-verifier's account endpoint. Never refunds: Apple
@@ -4551,7 +4551,7 @@ extension LocalAccountController: ASAuthorizationControllerDelegate {
                     self.accountDeletionInFlight = false
                     self.bridge?.completeAccountDeletion(
                         success: true,
-                        message: "Your Episteme account was permanently deleted."
+                        message: "Your Doxa account was permanently deleted."
                     )
                 } catch {
                     self.accountDeletionInFlight = false

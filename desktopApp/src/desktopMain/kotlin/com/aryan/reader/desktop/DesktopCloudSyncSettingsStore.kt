@@ -31,7 +31,7 @@ internal class DesktopCloudSyncSettingsStore(
             setProperty("folderSyncEnabled", settings.isFolderSyncEnabled.toString())
         }
         settingsFile.outputStream().use { output ->
-            properties.store(output, "Episteme desktop cloud sync")
+            properties.store(output, "Doxa desktop cloud sync")
         }
     }
 }
@@ -53,7 +53,7 @@ internal class DesktopInstallationIdStore(
         settingsFile.outputStream().use { output ->
             Properties().apply {
                 setProperty("installationId", generated)
-            }.store(output, "Episteme desktop installation")
+            }.store(output, "Doxa desktop installation")
         }
         return generated
     }

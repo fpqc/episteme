@@ -8,7 +8,7 @@ fun main() {
                     val startupSplash = DesktopStartupSplash.show()
                     launchEpistemeDesktopApplication(startupSplash)
                 },
-                "Episteme Compose UI"
+                "Doxa Compose UI"
             ).start()
         }
     } else {

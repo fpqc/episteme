@@ -574,7 +574,7 @@ package() {
   install -Dm644 "${'$'}pkgdir/opt/$installDir/share/licenses/LICENSE" "${'$'}pkgdir/usr/share/licenses/${'$'}pkgname/LICENSE"
 
   local icon_path
-  icon_path="${'$'}(find "${'$'}pkgdir/opt/$installDir" -name 'episteme_icon.png' -print -quit)"
+  icon_path="${'$'}(find "${'$'}pkgdir/opt/$installDir" -name 'doxa-512.png' -print -quit)"
   if [[ -n "${'$'}icon_path" ]]; then
     install -Dm644 "${'$'}icon_path" "${'$'}pkgdir/usr/share/icons/hicolor/512x512/apps/$iconName.png"
     install -Dm644 "${'$'}icon_path" "${'$'}pkgdir/usr/share/pixmaps/$iconName.png"
@@ -744,7 +744,7 @@ finish-args:
   - --share=network
   - --filesystem=home
 modules:
-  - name: episteme-desktop
+  - name: doxa-desktop
     buildsystem: simple
     build-commands:
       - install -dm755 /app/${installDirectoryName.get()}
@@ -1413,22 +1413,22 @@ val desktopResolvedVersionName = providers.gradleProperty("desktopVersionName")
 val desktopPackageVersion = providers.gradleProperty("desktopPackageVersion")
     .orElse(desktopResolvedVersionName)
     .map(::normalizeDesktopPackageVersion)
-val desktopPackageName = "Episteme"
-val desktopLinuxPackageName = if (isOssOfflineDesktop) "episteme-oss" else "episteme"
+val desktopPackageName = "Doxa"
+val desktopLinuxPackageName = if (isOssOfflineDesktop) "doxa-oss" else "doxa"
 val desktopPackageDescription = if (isOssOfflineDesktop) {
-    "Episteme oss offline desktop reader"
+    "Doxa oss offline desktop reader"
 } else {
-    "Episteme desktop reader"
+    "Doxa desktop reader"
 }
 val desktopVendor = providers.gradleProperty("desktopVendor").orElse("Aryan")
 val desktopVendorName = desktopVendor.get()
 val desktopProjectUrl = providers.gradleProperty("desktopProjectUrl")
-    .orElse("https://github.com/Aryan-Raj3112/episteme")
+    .orElse("https://github.com/fpqc/episteme")
 val desktopOsName = System.getProperty("os.name")
 val desktopOsArch = System.getProperty("os.arch")
 val desktopPackageArchitecture = normalizeDesktopPackageArchitecture(desktopOsArch)
 val desktopAurPackageName = providers.gradleProperty("desktopAurPackageName")
-    .orElse(if (isOssOfflineDesktop) "episteme-oss-bin" else "episteme-bin")
+    .orElse(if (isOssOfflineDesktop) "doxa-oss-bin" else "doxa-bin")
 val desktopAurPackageRelease = providers.gradleProperty("desktopAurPackageRelease")
     .orElse("1")
 val desktopAurSourceUrl = providers.gradleProperty("desktopAurSourceUrl")
@@ -1507,9 +1507,9 @@ val bundledPdfiumDir = layout.projectDirectory.dir(
     "../third_party/pdfium/${desktopPdfiumDirectoryName(desktopOsName, desktopOsArch)}"
 )
 val bundledPdfiumLibraryPath = desktopPdfiumLibraryPath(desktopOsName, desktopOsArch)
-val desktopWindowsIconFile = layout.projectDirectory.file("src/desktopMain/resources/episteme.ico")
-val desktopLinuxIconFile = layout.projectDirectory.file("src/desktopMain/resources/episteme_icon.png")
-val desktopMacIconFile = layout.projectDirectory.file("src/desktopMain/resources/episteme.icns")
+val desktopWindowsIconFile = layout.projectDirectory.file("src/desktopMain/resources/doxa.ico")
+val desktopLinuxIconFile = layout.projectDirectory.file("src/desktopMain/resources/doxa-512.png")
+val desktopMacIconFile = layout.projectDirectory.file("src/desktopMain/resources/doxa.icns")
 val desktopWindowsUpgradeUuid = if (isOssOfflineDesktop) {
     "ca13b201-940a-420a-8a3f-16e7d83d12a8"
 } else {
@@ -1820,7 +1820,7 @@ compose.desktop {
                 dirChooser = true
                 shortcut = true
                 menu = true
-                menuGroup = "Episteme"
+                menuGroup = "Doxa"
                 perUserInstall = true
                 upgradeUuid = desktopWindowsUpgradeUuid
             }

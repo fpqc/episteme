@@ -13,6 +13,7 @@ permissions:
 
 jobs:
   cla:
+    if: github.repository == 'Aryan-Raj3112/episteme'
     runs-on: ubuntu-latest
     steps:
       - name: CLA Assistant

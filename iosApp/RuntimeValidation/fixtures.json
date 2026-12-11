@@ -115,7 +115,7 @@
         "Close and reopen preserve the same Android-benchmark reading position contract.",
         "Unsupported/corrupt/import-cancelled cases report an actionable state and do not strand the app in loading.",
         "Opening a supported book from another app (Files share sheet / Open With) reaches the reader even when the file was never imported into the library first, on both a warm and a cold launch, and the staged copy survives the startup orphan sweep (`tmp/ExternalOpen/<requestId>/` must keep a fresh modification date).",
-        "Episteme is listed as a handler for the formats it reads (PDF, EPUB, MOBI/AZW3, FB2, TXT, MD, HTML, DOCX, ODT, PPTX, CBZ/CBR/CB7/CBT) in the iOS Open With list, matching the Android VIEW intent filters.",
+        "Doxa is listed as a handler for the formats it reads (PDF, EPUB, MOBI/AZW3, FB2, TXT, MD, HTML, DOCX, ODT, PPTX, CBZ/CBR/CB7/CBT) in the iOS Open With list, matching the Android VIEW intent filters.",
         "When the native copy of an external file fails, the reader shows the localized \"Unable to open this file.\" banner (Android `error_external_open_failed`) instead of failing silently."
       ]
     },

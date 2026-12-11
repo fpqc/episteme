@@ -90,7 +90,7 @@ internal class DesktopLanguageSettingsStore(
             }
         }
         settingsFile.outputStream().use { output ->
-            properties.store(output, "Episteme desktop language")
+            properties.store(output, "Doxa desktop language")
         }
     }
 

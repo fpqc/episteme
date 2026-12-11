@@ -25,7 +25,7 @@ import javax.swing.SwingUtilities
 import kotlinx.coroutines.delay
 
 internal const val EpistemeDesktopWindowTitle = EpistemeDesktopStandardAppName
-internal const val EpistemeDesktopWindowIconResource = "episteme_icon.png"
+internal const val EpistemeDesktopWindowIconResource = "doxa-512.png"
 internal const val EpistemeDesktopWindowMinimumWidthPx = 960
 internal const val EpistemeDesktopWindowMinimumHeightPx = 640
 

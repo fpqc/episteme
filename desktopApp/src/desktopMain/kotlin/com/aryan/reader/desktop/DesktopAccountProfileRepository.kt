@@ -108,7 +108,7 @@ internal class DesktopAccountProfileStore(
             setProperty("credits", profile.credits.toString())
             setProperty("fetchedAtEpochMillis", profile.fetchedAtEpochMillis.toString())
         }
-        settingsFile.storePropertiesAtomically(properties, "Episteme desktop account profile")
+        settingsFile.storePropertiesAtomically(properties, "Doxa desktop account profile")
     }
 
     fun clear() {

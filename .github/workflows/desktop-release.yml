@@ -28,7 +28,7 @@ permissions:
   contents: write
 
 env:
-  PUBLIC_RELEASE_REPOSITORY: Aryan-Raj3112/episteme
+  PUBLIC_RELEASE_REPOSITORY: fpqc/episteme
   DESKTOP_FIREBASE_PROJECT_ID: ${{ secrets.DESKTOP_FIREBASE_PROJECT_ID }}
   DESKTOP_FIREBASE_WEB_API_KEY: ${{ secrets.DESKTOP_FIREBASE_WEB_API_KEY }}
   DESKTOP_GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.DESKTOP_GOOGLE_OAUTH_CLIENT_ID }}
@@ -55,7 +55,7 @@ jobs:
             fi
             gh release create "${{ inputs.release_tag }}" \
               --repo "$PUBLIC_RELEASE_REPOSITORY" \
-              --title "Episteme ${{ inputs.version }}" \
+              --title "Doxa ${{ inputs.version }}" \
               --notes "Desktop release ${{ inputs.version }}" \
               $draft_flag
           fi
@@ -124,7 +124,7 @@ jobs:
           New-Item -ItemType Directory -Force release-assets | Out-Null
           $source = Get-ChildItem desktopApp/build/compose/binaries/main-release/msi -Filter *.msi | Select-Object -First 1
           if ($null -eq $source) { throw "MSI output not found" }
-          Copy-Item $source.FullName "release-assets/episteme-${{ matrix.flavor.label }}-${{ inputs.version }}-windows-x64.msi"
+          Copy-Item $source.FullName "release-assets/doxa-${{ matrix.flavor.label }}-${{ inputs.version }}-windows-x64.msi"
 
       - name: Upload MSI to public release
         shell: pwsh
@@ -196,9 +196,9 @@ jobs:
           set -euo pipefail
           mkdir -p release-assets
           cp "$(find desktopApp/build/compose/binaries/main/deb -name '*.deb' -print -quit)" \
-            "release-assets/episteme-${{ matrix.flavor.label }}-${{ inputs.version }}-linux-amd64.deb"
+            "release-assets/doxa-${{ matrix.flavor.label }}-${{ inputs.version }}-linux-amd64.deb"
           cp "$(find desktopApp/build/compose/binaries/main/linux-tar -name '*.tar.gz' -print -quit)" \
-            "release-assets/episteme-${{ matrix.flavor.label }}-${{ inputs.version }}-linux-x64.tar.gz"
+            "release-assets/doxa-${{ matrix.flavor.label }}-${{ inputs.version }}-linux-x64.tar.gz"
 
       - name: Upload DEB and tarball to public release
         env:
@@ -273,7 +273,7 @@ jobs:
           set -euo pipefail
           mkdir -p release-assets
           cp "$(find desktopApp/build/compose/binaries/main/flatpak -name '*.flatpak' -print -quit)" \
-            "release-assets/episteme-${{ matrix.flavor.label }}-${{ inputs.version }}-linux-x64.flatpak"
+            "release-assets/doxa-${{ matrix.flavor.label }}-${{ inputs.version }}-linux-x64.flatpak"
 
       - name: Upload Flatpak bundle to public release
         env:
@@ -363,7 +363,7 @@ jobs:
           set -euo pipefail
           mkdir -p release-assets
           cp "$(find desktopApp/build/compose/binaries/main/rpm -name '*.rpm' -print -quit)" \
-            "release-assets/episteme-${{ matrix.flavor.label }}-${{ inputs.version }}-linux-x86_64.rpm"
+            "release-assets/doxa-${{ matrix.flavor.label }}-${{ inputs.version }}-linux-x86_64.rpm"
 
       - name: Upload RPM to public release
         env:
@@ -384,10 +384,10 @@ jobs:
         flavor:
           - label: standard
             gradle: standard
-            aur: episteme-bin
+            aur: doxa-bin
           - label: oss
             gradle: oss
-            aur: episteme-oss-bin
+            aur: doxa-oss-bin
     steps:
       - uses: actions/checkout@v4
 
@@ -464,7 +464,7 @@ jobs:
                 -PdesktopVersion=${{ inputs.version }} \
                 -PdesktopPackageVersion=${{ inputs.version }} \
                 -PdesktopAurPackageRelease=1 \
-                -PdesktopAurSourceUrl=https://github.com/${{ env.PUBLIC_RELEASE_REPOSITORY }}/releases/download/${{ inputs.release_tag }}/episteme-${{ matrix.flavor.label }}-${{ inputs.version }}-linux-x64.tar.gz \
+                -PdesktopAurSourceUrl=https://github.com/${{ env.PUBLIC_RELEASE_REPOSITORY }}/releases/download/${{ inputs.release_tag }}/doxa-${{ matrix.flavor.label }}-${{ inputs.version }}-linux-x64.tar.gz \
                 :desktopApp:prepareAurPackage && \
                 cd desktopApp/build/aur/${{ matrix.flavor.aur }} && \
                 makepkg --printsrcinfo > .SRCINFO"

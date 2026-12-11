@@ -6,18 +6,18 @@ import kotlin.test.assertTrue
 
 class SharedPdfDemoAnnotationsTest {
     @Test
-    fun `try episteme artwork generates ink on requested page`() {
+    fun `try Doxa artwork generates ink on requested page`() {
         val annotations = SharedPdfDemoAnnotations.generate(
             pageIndex = 2,
             baseTimestamp = 1_000L,
             idPrefix = "test_demo",
         )
 
-        assertTrue(annotations.isNotEmpty(), "expected Try Episteme strokes")
+        assertTrue(annotations.isNotEmpty(), "expected Try Doxa strokes")
         assertTrue(annotations.all { it.pageIndex == 2 })
         assertTrue(annotations.all { it.kind == PdfAnnotationKind.INK })
         assertTrue(annotations.all { it.points.size >= 2 })
-        // Dots + text strokes + underline (Android parity: 7 dots, 20+ text strokes, 1 underline).
+        // Dots + text strokes + underline (Android parity: 7 dots, multiple pen lifts, 1 underline).
         assertTrue(annotations.size >= 7 + 12 + 1, "unexpected stroke count=${annotations.size}")
         assertTrue(annotations.any { it.tool == PdfInkTool.FOUNTAIN_PEN })
         assertTrue(annotations.any { it.tool == PdfInkTool.PEN })

@@ -138,7 +138,7 @@ class DesktopReaderKeyCommandsTest {
                 windowTitle = "Reader Popup"
             )
         )
-        assertNull(desktopReaderModalWindowKind(windowName = "", windowTitle = "Episteme"))
+        assertNull(desktopReaderModalWindowKind(windowName = "", windowTitle = "Doxa"))
         assertFalse(
             desktopReaderKeyDispatchAllowedForActiveWindowKind(
                 activeReaderModalKind = null,

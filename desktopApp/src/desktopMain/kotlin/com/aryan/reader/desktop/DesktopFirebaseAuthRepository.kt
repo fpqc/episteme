@@ -130,13 +130,13 @@ internal class DesktopFirebaseAuthRepository(
             val (title, message, result) = if (params["state"] != state) {
                 Triple(
                     "Google sign-in failed",
-                    "Google sign-in could not be completed. Return to Episteme and try again.",
+                    "Google sign-in could not be completed. Return to Doxa and try again.",
                     Result.failure(IllegalStateException("Google sign-in returned an invalid state."))
                 )
             } else if (params["error"].isNullOrBlank().not()) {
                 Triple(
                     "Google sign-in failed",
-                    "Google sign-in was cancelled or failed. Return to Episteme and try again.",
+                    "Google sign-in was cancelled or failed. Return to Doxa and try again.",
                     Result.failure(IllegalStateException(params["error"] ?: "Google sign-in failed."))
                 )
             } else {
@@ -144,13 +144,13 @@ internal class DesktopFirebaseAuthRepository(
                 if (code.isBlank()) {
                     Triple(
                         "Google sign-in failed",
-                        "Google sign-in could not be completed. Return to Episteme and try again.",
+                        "Google sign-in could not be completed. Return to Doxa and try again.",
                         Result.failure(IllegalStateException("Google sign-in did not return an authorization code."))
                     )
                 } else {
                     Triple(
                         "Google sign-in complete",
-                        "Return to Episteme to continue.",
+                        "Return to Doxa to continue.",
                         Result.success(code)
                     )
                 }
@@ -399,7 +399,7 @@ internal class DesktopAuthStore(
             setProperty(RefreshTokenKey, protectedTokens.refreshToken)
             protectedTokens.googleRefreshToken?.let { setProperty(GoogleRefreshTokenKey, it) }
         }
-        settingsFile.storePropertiesAtomically(properties, "Episteme desktop account")
+        settingsFile.storePropertiesAtomically(properties, "Doxa desktop account")
     }
 
     fun clear() {

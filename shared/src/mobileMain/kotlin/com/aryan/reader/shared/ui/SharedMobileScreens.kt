@@ -195,8 +195,8 @@ fun SharedMobileAppDrawerContent(
                         label = when {
                             edition == MobileAppEdition.STANDARD ->
                                 readerString("drawer_standard_version", "Standard version")
-                            isProUser -> readerString("drawer_pro_unlocked", "Episteme Pro and Credits")
-                            else -> readerString("drawer_upgrade_pro", "Episteme Pro and Credits")
+                            isProUser -> readerString("drawer_pro_unlocked", "Doxa Pro and Credits")
+                            else -> readerString("drawer_upgrade_pro", "Doxa Pro and Credits")
                         },
                         onClick = onProClick,
                         trailing = if (edition != MobileAppEdition.STANDARD && showCreditsBalance) {

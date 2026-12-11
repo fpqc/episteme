@@ -48,7 +48,7 @@ class AppIconTest {
     private val darkPlate = Color(0xFF44483D)
 
     @Test
-    fun theFanAndThePlateAreBothTakenFromTheTheme() {
+    fun theMarkAndThePlateAreBothTakenFromTheTheme() {
         val scheme = mutableStateOf(
             lightColorScheme(primary = lightPrimary, surfaceVariant = lightPlate)
         )
@@ -78,15 +78,15 @@ class AppIconTest {
         // hue can sit ~20 degrees off the theme's, while a shipped blue on this pink
         // primary would sit ~130 off), so what is asserted is that each pixel belongs to
         // its own theme, and that the fan as a whole is squarely in that hue.
-        assertFanFollows(light, lightPrimary, darkPrimary)
-        assertFanFollows(dark, darkPrimary, lightPrimary)
+        assertMarkFollows(light, lightPrimary, darkPrimary)
+        assertMarkFollows(dark, darkPrimary, lightPrimary)
     }
 
     /**
      * The painted fan belongs to [primary] rather than to [other]: every saturated
      * pixel is nearer [primary]'s hue, and together they sit on it.
      */
-    private fun assertFanFollows(
+    private fun assertMarkFollows(
         painted: Set<Int>,
         primary: Color,
         other: Color,
@@ -102,7 +102,7 @@ class AppIconTest {
     }
 
     @Test
-    fun theFanFillsThePlateProportionallyAtTheSizeTheAvatarUses() {
+    fun theMarkFillsThePlateProportionallyAtTheSizeTheAvatarUses() {
         // 32dp in a circle is the tightest slot in the app, and the one that broke
         // before the viewport was cropped: sized against the launcher's 108dp canvas
         // the fan draws at 54/108 of the slot and reads as a 16x10dp speck. Measured
@@ -133,11 +133,11 @@ class AppIconTest {
         // ...and all of it, with a margin, so it does not crowd or overflow the plate
         assertThat(fanBounds.width).isLessThan(plateBounds.width)
         // 54 : 32.8 -- the fan is wider than tall, and its own proportions decide the height
-        assertThat(fanBounds.height.toFloat() / fanBounds.width).isWithin(0.02f).of(0.607f)
+        assertThat(fanBounds.height.toFloat() / fanBounds.width).isWithin(0.02f).of((156f / 164f))
     }
 
     @Test
-    fun theFanFillsTheCanvasItIsDrawnIn() {
+    fun theMarkFillsTheCanvasItIsDrawnIn() {
         // The fan's placement is a Compose transform, and the one way to get it
         // wrong is silent: pivot the scale on the middle of the canvas instead
         // of the origin and the fan slides off the plate and is clipped -- fine
@@ -189,7 +189,7 @@ class AppIconTest {
         assertThat((left + right) / 2f).isWithin(canvas.width * 0.02f)
             .of((canvas.left + canvas.right) / 2f)
         // ...at the artwork's own proportions
-        assertThat((bottom - top).toFloat() / (right - left)).isWithin(0.03f).of(0.607f)
+        assertThat((bottom - top).toFloat() / (right - left)).isWithin(0.03f).of((156f / 164f))
     }
 
     /** Every colour actually painted, so anti-aliased edges do not make this brittle. */

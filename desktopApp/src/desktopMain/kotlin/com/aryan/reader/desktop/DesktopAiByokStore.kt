@@ -114,7 +114,7 @@ internal class DesktopAiByokStore(
             setProperty("ttsSpeakerId", sanitized.ttsSpeakerId)
         }
         settingsFile.parentFile?.mkdirs()
-        settingsFile.storePropertiesAtomically(properties, "Episteme desktop AI keys and models")
+        settingsFile.storePropertiesAtomically(properties, "Doxa desktop AI keys and models")
         logDesktopTts(
             "settings_save_complete geminiProtected=${properties.getProperty(GeminiKey, "").isNotBlank()} " +
                 "groqProtected=${properties.getProperty(GroqKey, "").isNotBlank()}"
@@ -412,7 +412,7 @@ internal class LinuxLibsecretCodec(
             val probeKey = linuxSecretKey("probe")
             val probeSecret = "episteme-linux-libsecret-probe"
             runCatching {
-                client.store(probeKey, "Episteme secure storage probe", probeSecret)
+                client.store(probeKey, "Doxa secure storage probe", probeSecret)
                 client.lookup(probeKey) == probeSecret
             }.onFailure { error ->
                 logDesktopTts("settings_linux_libsecret_unavailable error=\"${error.desktopTtsSummary()}\"")
@@ -440,7 +440,7 @@ internal class LinuxLibsecretCodec(
         }
         val key = linuxSecretKey(keyName)
         logDesktopTts("settings_linux_libsecret_write_start key=$keyName valueChars=${value.length}")
-        client.store(key, "Episteme $keyName", value)
+        client.store(key, "Doxa $keyName", value)
         logDesktopTts("settings_linux_libsecret_write_result key=$keyName")
         return LINUX_LIBSECRET_PREFIX + key
     }
@@ -682,7 +682,7 @@ internal class LinuxSecretToolCodec(
                 SecretToolCommand,
                 "store",
                 "--label",
-                "Episteme $keyName",
+                "Doxa $keyName",
                 LINUX_SECRET_SERVICE_APPLICATION_ATTRIBUTE,
                 LINUX_SECRET_SERVICE_APPLICATION_VALUE,
                 LINUX_SECRET_SERVICE_KEY_ATTRIBUTE,
@@ -1006,7 +1006,7 @@ internal open class WindowsCredential : Structure {
     var TargetAlias: WString? = null
 
     @JvmField
-    var UserName: WString? = WString("Episteme")
+    var UserName: WString? = WString("Doxa")
 
     private var blobMemory: Memory? = null
 

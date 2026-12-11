@@ -45,6 +45,8 @@ output/
 policies/
 episteme-bin/
 episteme-oss-bin/
+doxa-bin/
+doxa-oss-bin/
 opencode.json
 AGENTS.md
 iosApp/Reader/GoogleService-Info.plist

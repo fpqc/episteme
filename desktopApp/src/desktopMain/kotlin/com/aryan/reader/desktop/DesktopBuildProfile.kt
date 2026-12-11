@@ -10,8 +10,8 @@ internal const val DesktopFlavorProperty = "episteme.desktop.flavor"
 internal const val DesktopVersionProperty = "episteme.desktop.version"
 internal const val DesktopFlavorStandard = "standard"
 internal const val DesktopFlavorOssOffline = "oss-offline"
-internal const val EpistemeDesktopStandardAppName = "Episteme"
-internal const val EpistemeDesktopOssAppName = "Episteme oss"
+internal const val EpistemeDesktopStandardAppName = "Doxa"
+internal const val EpistemeDesktopOssAppName = "Doxa oss"
 internal const val ComposeApplicationResourcesDirProperty = "compose.application.resources.dir"
 
 internal data class DesktopBuildProfile(

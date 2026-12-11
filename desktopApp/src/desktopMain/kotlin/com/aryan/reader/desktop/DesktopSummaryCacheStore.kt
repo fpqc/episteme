@@ -30,7 +30,7 @@ internal class DesktopSummaryCacheStore(
             setProperty("summary", summary)
         }.also { properties ->
             file.outputStream().use { output ->
-                properties.store(output, "Episteme desktop summary cache")
+                properties.store(output, "Doxa desktop summary cache")
             }
         }
     }
