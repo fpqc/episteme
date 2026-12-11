@@ -291,6 +291,7 @@ import com.aryan.reader.shared.ui.SharedPerceptionLinesOverlay
 import com.aryan.reader.shared.ui.SharedPerceptionLinesSheet
 import com.aryan.reader.shared.ui.SharedReaderPageInfoBarRow
 import com.aryan.reader.shared.ui.SharedReaderPageInfoBarSidePadding
+import com.aryan.reader.shared.ui.sharedMobileEpubSliderBottomPadding
 import com.aryan.reader.shared.ui.sharedMobileEpubBottomChromePadding
 import com.aryan.reader.shared.ui.sharedMobileEpubMediaOverlayBottomPadding
 import com.aryan.reader.shared.ui.sharedMobileEpubPageInfoBarContentHeight
@@ -5717,9 +5718,10 @@ fun EpubReaderHost(
 
                 val pageInfoChromeTopPadding =
                     if (prefs.pageInfoPosition == PageInfoPosition.TOP && showBars) 55.dp else 0.dp
+                val paddingAboveJumpBar = sharedMobileEpubSliderBottomPadding(sharedMobileEpubBottomChromePadding(bottomPadding), isEpubJumpHistoryVisible)
                 val pageInfoChromeBottomPadding =
                     if (prefs.pageInfoPosition == PageInfoPosition.BOTTOM && showBars) {
-                        bottomPadding + 45.dp + if (isEpubJumpHistoryVisible) 40.dp else 0.dp
+                        paddingAboveJumpBar
                     } else {
                         0.dp
                     }
@@ -6837,8 +6839,7 @@ fun EpubReaderHost(
                     nativeVerticalTotalPages = nativeVerticalTotalPages,
                     clientHeightPx = currentClientHeightValue,
                     webViewRefForTts = webViewRefForTts,
-                    bottomPadding = bottomPadding,
-                    isJumpHistoryVisible = isEpubJumpHistoryVisible,
+                    paddingAboveJumpBar = paddingAboveJumpBar,
                     isPageInfoVisible = isPageInfoVisible,
                     pageInfoPosition = prefs.pageInfoPosition,
                     pageInfoBarHeight = pageInfoBarHeight,
