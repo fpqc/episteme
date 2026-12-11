@@ -234,6 +234,7 @@ fun TtsSessionObserver(
 @OptIn(UnstableApi::class)
 @Composable
 fun TtsHighlightHandler(
+    manualSpeechTurnActive: () -> Boolean,
     ttsState: TtsPlaybackManager.TtsState,
     currentRenderMode: RenderMode,
     currentChapterIndex: Int,
@@ -338,10 +339,8 @@ fun TtsHighlightHandler(
             } else {
                 targetPage == pagerState.currentPage
             }
-            if (!isVisible) {
-                scope.launch {
-                    pagerState.scrollToPage(targetPagerPage)
-                }
+            if (!isVisible && !manualSpeechTurnActive()) {
+                pagerState.scrollToPage(targetPagerPage)
             }
         }
     }
