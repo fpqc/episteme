@@ -2052,7 +2052,7 @@ fun EpubReaderHost(
         )
     }
 
-    var syncSpeechOnTurn by rememberSaveable(bookId) { mutableStateOf(false) }
+    var syncSpeechOnTurn by remember(context, bookId) { mutableStateOf(loadReadAloudSync(context)) }
     var speechTurnOrigin by remember(bookId, paginatedPagerState) { mutableStateOf<Int?>(null) }
     var speechTurnJob by remember(bookId, paginatedPagerState) { mutableStateOf<Job?>(null) }
     var speechTurnSequence by remember { mutableIntStateOf(0) }
@@ -4451,9 +4451,6 @@ fun EpubReaderHost(
     // One copy also keeps the horizontal and vertical modes from drifting apart.
     val isTtsSessionActive =
         (ttsState.currentText != null || ttsState.isLoading) && ttsState.playbackSource == "READER"
-    LaunchedEffect(isTtsSessionActive) {
-        if (!isTtsSessionActive) syncSpeechOnTurn = false
-    }
     val webSyncView = (webViewRefForTts as? InteractiveWebView).takeIf {
         syncSpeechOnTurn && isTtsSessionActive && isActiveReaderTtsForCurrentBook() &&
             currentRenderMode == RenderMode.VERTICAL_SCROLL && !isNativeVerticalMode
@@ -4489,6 +4486,7 @@ fun EpubReaderHost(
     }
     val changePageSync: (Boolean) -> Unit = { enabled ->
         syncSpeechOnTurn = enabled
+        saveReadAloudSync(context, enabled)
         Toast.makeText(
             context,
             when {
