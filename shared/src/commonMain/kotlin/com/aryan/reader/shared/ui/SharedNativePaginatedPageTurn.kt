@@ -401,6 +401,7 @@ internal fun Modifier.sharedRealisticBookPage(
     textureAlpha: Float = 0f,
     rightToLeftPagination: Boolean = false
 ): Modifier {
+    val playBooks = LocalPageTurnStyle.current?.style == PageTurnStyle.PLAY_BOOKS
     return this
         .graphicsLayer {
             val pageOffset = pageOffsetProvider()
@@ -413,7 +414,7 @@ internal fun Modifier.sharedRealisticBookPage(
                 )
             }
 
-            if (pageOffset != 0f) {
+            if (!playBooks && pageOffset != 0f) {
                 shadowElevation = 10f
                 shape = RectangleShape
                 clip = false
@@ -456,6 +457,9 @@ fun Modifier.realisticPageCurl(
     spreadGutterPx: Float = 0f,
     rightToLeft: Boolean = false
 ): Modifier {
+    if (LocalPageTurnStyle.current?.style == PageTurnStyle.PLAY_BOOKS) {
+        return rollingPageCurl(pageOffsetProvider, touchYProvider, paperColor, textureBitmap, textureAlpha, rightToLeft)
+    }
     val isDarkPaper = sharedReaderPaperIsDark(paperColor)
     val frontPath = remember { Path() }
     val backPath = remember { Path() }

@@ -355,6 +355,8 @@ import com.aryan.reader.shared.pdf.reduce
 import com.aryan.reader.shared.pdf.animatesPagination
 import com.aryan.reader.shared.reader.ReaderSettings
 import com.aryan.reader.shared.ui.ReaderMinimalSlider
+import com.aryan.reader.shared.ui.LocalPageTurnStyle
+import com.aryan.reader.shared.ui.PageTurnStyle
 import com.aryan.reader.shared.ui.realisticPageCurl
 import com.aryan.reader.shared.ui.sharedPaginatedCurlTranslationX
 import com.aryan.reader.shared.ui.sharedPaginatedPagerRightToLeft
@@ -11840,10 +11842,11 @@ private fun PdfViewerPaginationPage(
     } else {
         Modifier
     }
+    val playBooks = LocalPageTurnStyle.current?.style == PageTurnStyle.PLAY_BOOKS
     val turnSheetModifier = if (realisticPageTurnActive) {
         Modifier
             .graphicsLayer {
-                if (turnPageOffset != 0f) {
+                if (!playBooks && turnPageOffset != 0f) {
                     shadowElevation = 10f
                     shape = RectangleShape
                     clip = false

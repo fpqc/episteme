@@ -58,6 +58,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.aryan.reader.shared.ui.LocalPageTurnStyle
+import com.aryan.reader.shared.ui.PageTurnStyle
+import com.aryan.reader.shared.ui.PageTurnStylePreference
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
@@ -166,7 +171,16 @@ open class MainActivity : AppCompatActivity() {
             // screens that happened to install one (see AndroidSharedStrings.kt). Screens that
             // install a narrower resolver (the reader bars) still win inside their own subtree;
             // this is the floor, not an override.
+            val readerPrefs = remember { getSharedPreferences("reader_prefs", MODE_PRIVATE) }
+            var pageTurnStyle by remember {
+                mutableStateOf(PageTurnStyle.entries.find { it.name == readerPrefs.getString("page_turn_style", null) }
+                    ?: PageTurnStyle.IBOOKS)
+            }
             CompositionLocalProvider(
+                LocalPageTurnStyle provides PageTurnStylePreference(pageTurnStyle) { style ->
+                    pageTurnStyle = style
+                    readerPrefs.edit().putString("page_turn_style", style.name).apply()
+                },
                 LocalSharedStringResolver provides androidSharedStringResolver(this@MainActivity)
             ) {
                 MainContent(
