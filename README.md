@@ -4,7 +4,20 @@
   <img src="docs/doxa-concept.png" alt="Doxa concept sheet with the open-book delta emblem and Doxa-tan reading in a library."/>
 </div>
 
-Doxa is a downstream fork of [Episteme Reader](https://github.com/Aryan-Raj3112/episteme). It adds a Play Books–style page curl, a paginated EPUB overview and Read Aloud controls that let you choose where speech resumes after turning a page.
+[Aryan Raj](https://github.com/Aryan-Raj3112) created [Episteme Reader](https://github.com/Aryan-Raj3112/episteme), the app Doxa is built on. The reading engine, library, and most of the features below are his and the upstream contributors’ work.
+
+We sent Aryan some patches and pull requests. He passed on them. Naturally, we gave our page-turn animation its own librarian. Doxa is where we keep those experiments, and we hope Doxa-tan gets a laugh out of the person who made all of this possible.
+
+## Doxa in motion
+
+Both demos were recorded in the Android reader on a Pixel 11 Pro XL using *Notes from the Bindery*, a short EPUB written for the recordings.
+
+| Paginated EPUB overview | Play Books Style page turn |
+| --- | --- |
+| [![Page overview with neighboring previews](docs/demos/page-overview.jpg)](docs/demos/page-overview.webm?raw=1) | [![A page curling under the reader’s finger](docs/demos/play-books-page-turn.jpg)](docs/demos/play-books-page-turn.webm?raw=1) |
+| Tap the middle of the page, swipe through the previews, then tap a preview to read there. [Watch the overview (WebM)](docs/demos/page-overview.webm?raw=1) | Choose **Play Books Style** in **Visual Options → Page turn style**, then drag from the side to roll the page over. [Watch the page turn (WebM)](docs/demos/play-books-page-turn.webm?raw=1) |
+
+Doxa also adds Read Aloud Sync. Turn it on to resume speech at the first visible words after a manual page turn.
 
 ## Core Features
 
@@ -17,29 +30,43 @@ Doxa is a downstream fork of [Episteme Reader](https://github.com/Aryan-Raj3112/
 
 ## Building from Source
 
-1. Clone the repository:
-   ```bash
-   git clone --branch Doxa https://github.com/fpqc/episteme.git
-   cd episteme
-   ```
+Clone the fork and check out its release branch.
 
-2. Build Android:
-   * Open in Android Studio and run the `ossDebug` or `ossOfflineDebug` variant, or
-   * Build from the command line:
-     ```bash
-     ./gradlew assembleOssDebug
-     ```
-   The APK will be generated at:
-   `app/build/outputs/renamed-apk/ossDebug/Doxa-oss-v{version}-oss-debug.apk`
+```bash
+git clone --branch Doxa https://github.com/fpqc/episteme.git
+cd episteme
+```
 
-3. Build desktop:
-   ```bash
-   ./gradlew :desktopApp:packageReleaseDistributionForCurrentOS
-   ```
-   For the offline desktop build, pass:
-   ```bash
-   ./gradlew :desktopApp:packageReleaseDistributionForCurrentOS -PdesktopFlavor=oss
-   ```
+### Android release
+
+For a clean build on Linux, use a JDK 21 toolchain, the Android SDK with platform 37, NDK `28.2.13676358` and CMake `3.22.1`. Set `ANDROID_HOME` to the SDK directory. Install a host C compiler and Rust through `rustup`, with `cargo` on your path. Gradle builds the native Office bridge using the [pinned Rust toolchain and targets](rust/office-oxide-bridge/rust-toolchain.toml).
+
+Build either optimized release from the repository root. Both use R8 and resource shrinking and package the ARM64 and ARMv7 native libraries.
+
+| Android variant | Gradle command | APK directory |
+| --- | --- | --- |
+| OSS release | `./gradlew :app:assembleOssRelease` | `app/build/outputs/renamed-apk/ossRelease/` |
+| OSS offline release | `./gradlew :app:assembleOssReleaseOffline` | `app/build/outputs/renamed-apk/ossReleaseOffline/` |
+| OSS debug | `./gradlew :app:assembleOssDebug` | `app/build/outputs/renamed-apk/ossDebug/` |
+
+**Signing.** By default the release APK is unsigned. To produce an installable release, put the following entries in the root `local.properties`, substitute your own values, and run the release command above. Keep this file and your keystore private. Use the same signing key for future updates to that installation.
+
+```properties
+MYAPP_RELEASE_STORE_FILE=/absolute/path/to/your-release.jks
+MYAPP_RELEASE_STORE_PASSWORD=your-store-password
+MYAPP_RELEASE_KEY_ALIAS=your-key-alias
+MYAPP_RELEASE_KEY_PASSWORD=your-key-password
+```
+
+Verify the APK with `apksigner verify --print-certs <signed.apk>` from Android SDK Build Tools. Install it with `adb install -r <signed.apk>`, then open an EPUB to check the optimized reader.
+
+### Desktop release
+
+Package the desktop app for the current operating system. Add `-PdesktopFlavor=oss` for the offline edition.
+
+```bash
+./gradlew :desktopApp:packageReleaseDistributionForCurrentOS
+```
 
 ## Open Source Libraries
 
@@ -55,6 +82,7 @@ Powered by the Kotlin, Android, and desktop OSS ecosystem:
 
 | Contributor | Contribution |
 |---|---|
+| [Aryan Raj](https://github.com/Aryan-Raj3112) | Creator and maintainer of Episteme Reader |
 | <img src="https://github.com/CCerrer.png?size=48" width="24" height="24" valign="middle" alt="CCerrer avatar"> [CCerrer](https://github.com/CCerrer) | Testing and QA |
 | <img src="https://github.com/ottozumkeller.png?size=48" width="24" height="24" valign="middle" alt="ottozumkeller avatar"> [ottozumkeller](https://github.com/ottozumkeller) | German translation |
 | <img src="https://github.com/TURBOKANTR.png?size=48" width="24" height="24" valign="middle" alt="TURBOKANTR avatar"> [TURBOKANTR](https://github.com/TURBOKANTR) | Turkish translation |
