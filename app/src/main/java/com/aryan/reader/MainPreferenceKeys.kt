@@ -1,5 +1,7 @@
 package com.aryan.reader
 
+internal val isModBuild: Boolean get() = BuildConfig.FLAVOR == "oss"
+
 internal const val KEY_RENDER_MODE = "render_mode"
 internal const val KEY_FOLDER_SYNC_ENABLED = "folder_sync_enabled"
 internal const val KEY_SYNC_ENABLED = "sync_enabled"

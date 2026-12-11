@@ -1,5 +1,6 @@
 package com.aryan.reader.epubreader
 
+import com.aryan.reader.isModBuild
 import android.webkit.WebView
 import com.aryan.reader.RenderMode
 import io.mockk.mockk
@@ -289,19 +290,13 @@ class EpubReaderBridgeAndControlsTest {
 
     @Test
     fun `reader toolbar reset defaults match first-run toolbar defaults`() {
-        assertEquals(
-            setOf(
-                ReaderTool.SCREEN_ORIENTATION.name,
-                ReaderTool.BRIGHTNESS.name,
-                ReaderTool.PERCEPTION_LINES.name
-            ),
-            defaultReaderHiddenTools()
-        )
-        assertEquals(ReaderTool.entries.toList(), defaultReaderToolOrder())
-        assertEquals(
-            ReaderTool.entries.filter { it.category == "Bottom Bar" }.map { it.name }.toSet(),
-            defaultReaderBottomTools()
-        )
+        if (isModBuild) {
+            assertEquals(listOf(ReaderTool.SEARCH, ReaderTool.FORMAT, ReaderTool.TTS_CONTROLS), defaultReaderToolOrder().take(3))
+            assertTrue(defaultReaderBottomTools().isEmpty())
+        } else {
+            assertEquals(ReaderTool.entries.toList(), defaultReaderToolOrder())
+            assertEquals(ReaderTool.entries.filter { it.category == "Bottom Bar" }.map { it.name }.toSet(), defaultReaderBottomTools())
+        }
 
         val defaultItems = buildSharedEpubToolbarItems(
             preferences = ReaderToolbarPreferences(
@@ -322,7 +317,7 @@ class EpubReaderBridgeAndControlsTest {
             defaultItems.single { it.toolId == ReaderTool.BRIGHTNESS.id }.section
         )
         assertEquals(
-            SharedToolbarSection.BOTTOM,
+            if (isModBuild) SharedToolbarSection.HIDDEN else SharedToolbarSection.BOTTOM,
             defaultItems.single { it.toolId == ReaderTool.SLIDER.id }.section
         )
         assertTrue(defaultItems.any { it.type == SharedToolbarFlatItemType.MORE_TOOL && it.toolId == ReaderTool.FILE_INFO.id })

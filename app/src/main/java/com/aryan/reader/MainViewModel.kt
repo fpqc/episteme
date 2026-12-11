@@ -757,11 +757,12 @@ open class MainViewModel(application: Application) : AndroidViewModel(applicatio
     private val _internalState = MutableStateFlow(
         ReaderScreenState(
             renderMode = try {
+                val defaultMode = if (isModBuild) RenderMode.PAGINATED else RenderMode.VERTICAL_SCROLL
                 val savedRenderModeName = prefs.getString(
-                    KEY_RENDER_MODE, RenderMode.VERTICAL_SCROLL.name
+                    KEY_RENDER_MODE, defaultMode.name
                 )
                 RenderMode.valueOf(
-                    savedRenderModeName ?: RenderMode.VERTICAL_SCROLL.name
+                    savedRenderModeName ?: defaultMode.name
                 )
             } catch (_: IllegalArgumentException) {
                 RenderMode.VERTICAL_SCROLL

@@ -174,7 +174,7 @@ open class MainActivity : AppCompatActivity() {
             val readerPrefs = remember { getSharedPreferences("reader_prefs", MODE_PRIVATE) }
             var pageTurnStyle by remember {
                 mutableStateOf(PageTurnStyle.entries.find { it.name == readerPrefs.getString("page_turn_style", null) }
-                    ?: PageTurnStyle.IBOOKS)
+                    ?: if (isModBuild) PageTurnStyle.PLAY_BOOKS else PageTurnStyle.IBOOKS)
             }
             CompositionLocalProvider(
                 LocalPageTurnStyle provides PageTurnStylePreference(pageTurnStyle) { style ->

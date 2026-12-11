@@ -680,6 +680,7 @@ fun SharedEpubToolbarCustomizationDialog(
     onToolOrderUpdate: (List<ReaderTool>) -> Unit,
     onBottomToolsUpdate: (Set<String>) -> Unit,
     onDismiss: () -> Unit,
+    defaults: ReaderToolbarPreferences = ReaderToolbarPreferences(),
     toolIcon: @Composable (ReaderTool) -> Unit,
 ) {
     val initialPreferences = remember(hiddenToolIds, toolOrder, bottomToolIds) {
@@ -721,7 +722,6 @@ fun SharedEpubToolbarCustomizationDialog(
     }
 
     fun resetToDefault() {
-        val defaults = ReaderToolbarPreferences()
         localHiddenTools = defaults.hiddenToolIds
         flatItems = buildItems(defaults)
         onHiddenToolsUpdate(defaults.hiddenToolIds)

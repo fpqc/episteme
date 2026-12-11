@@ -19,6 +19,7 @@
  */
 package com.aryan.reader.epubreader
 
+import com.aryan.reader.isModBuild
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.StringRes
@@ -344,7 +345,7 @@ fun saveLocalReaderSettings(
 
 internal fun loadReadAloudSync(context: Context): Boolean =
     context.getSharedPreferences(SETTINGS_PREFS_NAME, Context.MODE_PRIVATE)
-        .getBoolean(READ_ALOUD_SYNC_KEY, false)
+        .getBoolean(READ_ALOUD_SYNC_KEY, isModBuild)
 
 internal fun saveReadAloudSync(context: Context, enabled: Boolean) {
     context.getSharedPreferences(SETTINGS_PREFS_NAME, Context.MODE_PRIVATE)
@@ -358,7 +359,7 @@ fun saveSystemUiMode(context: Context, mode: SystemUiMode) {
 
 fun loadSystemUiMode(context: Context): SystemUiMode {
     val prefs = context.getSharedPreferences(SETTINGS_PREFS_NAME, Context.MODE_PRIVATE)
-    val id = prefs.getInt(SYSTEM_UI_MODE_KEY, SystemUiMode.DEFAULT.id)
+    val id = prefs.getInt(SYSTEM_UI_MODE_KEY, if (isModBuild) SystemUiMode.SYNC.id else SystemUiMode.DEFAULT.id)
     return SystemUiMode.entries.find { it.id == id } ?: SystemUiMode.DEFAULT
 }
 
@@ -411,7 +412,7 @@ fun saveNativeVerticalRenderer(context: Context, enabled: Boolean) {
 
 fun loadNativeVerticalRenderer(context: Context): Boolean {
     val prefs = context.getSharedPreferences(SETTINGS_PREFS_NAME, Context.MODE_PRIVATE)
-    return prefs.getBoolean(NATIVE_VERTICAL_RENDERER_KEY, false)
+    return prefs.getBoolean(NATIVE_VERTICAL_RENDERER_KEY, isModBuild)
 }
 
 fun savePageSpreadMode(context: Context, mode: ReaderPageSpreadMode) {
@@ -703,7 +704,7 @@ fun saveTapToNavigateSetting(context: Context, enabled: Boolean) {
 
 fun loadTapToNavigateSetting(context: Context): Boolean {
     val prefs = context.getSharedPreferences(SETTINGS_PREFS_NAME, Context.MODE_PRIVATE)
-    return prefs.getBoolean(TAP_TO_NAVIGATE_ENABLED_KEY, false)
+    return prefs.getBoolean(TAP_TO_NAVIGATE_ENABLED_KEY, isModBuild)
 }
 
 fun saveVolumeScrollSetting(context: Context, enabled: Boolean) {

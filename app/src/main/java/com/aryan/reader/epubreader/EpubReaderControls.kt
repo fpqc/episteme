@@ -1,5 +1,6 @@
 package com.aryan.reader.epubreader
 
+import com.aryan.reader.isModBuild
 import com.aryan.reader.shared.readerTtsChunkLabel
 import androidx.annotation.StringRes
 import androidx.compose.foundation.lazy.LazyListState
@@ -212,15 +213,31 @@ internal fun epubOverflowMenuSections(
     hasExportAnnotations = hasExportAnnotations,
 )
 
-internal fun defaultReaderHiddenTools(): Set<String> = setOf(
-    ReaderTool.SCREEN_ORIENTATION.name,
-    ReaderTool.BRIGHTNESS.name,
-    ReaderTool.PERCEPTION_LINES.name
-)
+internal fun defaultReaderHiddenTools(): Set<String> = buildSet {
+    add(ReaderTool.SCREEN_ORIENTATION.name)
+    add(ReaderTool.BRIGHTNESS.name)
+    add(ReaderTool.PERCEPTION_LINES.name)
+    if (isModBuild) {
+        add(ReaderTool.SLIDER.name)
+        add(ReaderTool.THEME.name)
+        add(ReaderTool.DICTIONARY.name)
+        add(ReaderTool.TOC.name)
+        add(ReaderTool.AI_FEATURES.name)
+    }
+}
 
-internal fun defaultReaderToolOrder(): List<ReaderTool> = ReaderTool.entries.toList()
+internal fun defaultReaderToolOrder(): List<ReaderTool> {
+    if (!isModBuild) return ReaderTool.entries.toList()
+    val toolbar = listOf(
+        ReaderTool.SEARCH, ReaderTool.FORMAT, ReaderTool.TTS_CONTROLS, ReaderTool.THEME,
+        ReaderTool.SLIDER, ReaderTool.DICTIONARY, ReaderTool.TOC, ReaderTool.BRIGHTNESS,
+        ReaderTool.AI_FEATURES, ReaderTool.SCREEN_ORIENTATION, ReaderTool.PERCEPTION_LINES,
+    )
+    return toolbar + ReaderTool.entries.filterNot { it in toolbar }
+}
 
 internal fun defaultReaderBottomTools(): Set<String> {
+    if (isModBuild) return emptySet()
     return ReaderTool.entries.filter { it.category == "Bottom Bar" }.map { it.name }.toSet()
 }
 
@@ -859,6 +876,7 @@ fun CustomizeToolsSheet(
 ) {
     val context = LocalContext.current
     com.aryan.reader.shared.ui.SharedEpubToolbarCustomizationDialog(
+        defaults = epubReaderToolbarPreferences(defaultReaderHiddenTools(), defaultReaderToolOrder(), defaultReaderBottomTools()),
         hiddenToolIds = hiddenTools.mapNotNullTo(mutableSetOf()) { ReaderTool.fromId(it)?.id },
         toolOrder = toolOrder,
         bottomToolIds = bottomTools.mapNotNullTo(mutableSetOf()) { ReaderTool.fromId(it)?.id },

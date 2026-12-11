@@ -5,6 +5,7 @@
 
 package com.aryan.reader.epubreader
 
+import com.aryan.reader.isModBuild
 import kotlinx.serialization.ExperimentalSerializationApi
 
 import android.content.Context
@@ -134,7 +135,7 @@ internal fun saveHiddenTools(context: Context, hiddenTools: Set<String>) {
 
 internal fun loadHiddenTools(context: Context): Set<String> {
     val prefs = context.getSharedPreferences("reader_prefs", Context.MODE_PRIVATE)
-    val savedHiddenTools = prefs.getStringSet(HIDDEN_TOOLS_KEY, emptySet()).orEmpty()
+    val savedHiddenTools = prefs.getStringSet(HIDDEN_TOOLS_KEY, defaultReaderHiddenTools()).orEmpty()
     val defaultsVersion = prefs.getInt(HIDDEN_TOOLS_DEFAULTS_VERSION_KEY, 0)
     if (defaultsVersion < HIDDEN_TOOLS_DEFAULTS_VERSION) {
         val migratedHiddenTools = savedHiddenTools + readerHiddenToolsIntroducedAfter(defaultsVersion)
@@ -243,7 +244,7 @@ internal fun savePageTurnAnimationSetting(context: Context, isEnabled: Boolean) 
 
 internal fun loadPageTurnAnimationSetting(context: Context): Boolean {
     val prefs = context.getSharedPreferences("reader_prefs", Context.MODE_PRIVATE)
-    return prefs.getBoolean(PAGE_TURN_ANIMATION_KEY, false)
+    return prefs.getBoolean(PAGE_TURN_ANIMATION_KEY, isModBuild)
 }
 
 internal fun saveAutoScrollMinSpeed(context: Context, speed: Float) {

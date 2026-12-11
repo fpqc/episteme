@@ -1,5 +1,6 @@
 package com.aryan.reader.tts
 
+import com.aryan.reader.isModBuild
 import android.content.Context
 import androidx.core.content.edit
 import com.aryan.reader.shared.readerTtsOverlayAlignmentBias as sharedReaderTtsOverlayAlignmentBias
@@ -27,7 +28,7 @@ internal fun resolveReaderTtsOverlaySize(savedName: String?): ReaderTtsOverlaySi
 
 internal fun loadReaderTtsOverlaySize(context: Context): ReaderTtsOverlaySize {
     val prefs = context.getSharedPreferences(READER_PREFS_NAME, Context.MODE_PRIVATE)
-    return resolveReaderTtsOverlaySize(prefs.getString(READER_TTS_OVERLAY_SIZE_KEY, null))
+    return resolveReaderTtsOverlaySize(prefs.getString(READER_TTS_OVERLAY_SIZE_KEY, if (isModBuild) ReaderTtsOverlaySize.SMALL.name else null))
 }
 
 internal fun saveReaderTtsOverlaySize(context: Context, size: ReaderTtsOverlaySize) {

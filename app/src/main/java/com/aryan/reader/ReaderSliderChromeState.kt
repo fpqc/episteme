@@ -74,10 +74,10 @@ internal fun readerSliderStepPage(
 internal fun readerSliderTogglePreferenceKey(bookId: String): String =
     READER_SLIDER_TOGGLE_PREFIX + bookId
 
-internal fun loadReaderSliderToggled(context: Context, bookId: String): Boolean {
+internal fun loadReaderSliderToggled(context: Context, bookId: String, defaultEnabled: Boolean = false): Boolean {
     return context
         .getSharedPreferences(READER_SLIDER_CHROME_PREFS, Context.MODE_PRIVATE)
-        .getBoolean(readerSliderTogglePreferenceKey(bookId), false)
+        .getBoolean(readerSliderTogglePreferenceKey(bookId), defaultEnabled)
 }
 
 internal fun saveReaderSliderToggled(

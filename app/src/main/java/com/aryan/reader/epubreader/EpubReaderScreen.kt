@@ -24,6 +24,7 @@
 
 package com.aryan.reader.epubreader
 
+import com.aryan.reader.isModBuild
 import kotlinx.serialization.ExperimentalSerializationApi
 
 import android.Manifest
@@ -574,7 +575,7 @@ fun EpubReaderHost(
     val bookId = readerCacheBookId
 
     var isPageSliderVisible by remember(bookId) {
-        mutableStateOf(loadReaderSliderToggled(context, bookId))
+        mutableStateOf(loadReaderSliderToggled(context, bookId, defaultEnabled = isModBuild))
     }
 
     val locatorConverter = remember(context, readerCacheBookId) {
