@@ -58,7 +58,7 @@ data class SharedLibrarySnapshot(
     val appContrastOption: AppContrastOption = AppContrastOption.STANDARD,
     val appTextDimFactorLight: Float = 1.0f,
     val appTextDimFactorDark: Float = 1.0f,
-    val appSeedColor: Color? = null,
+    val appSeedColor: Color? = DoxaThemeSeed,
     val appFontPreference: AppFontPreference = AppFontPreference.System,
     val customAppThemes: List<CustomAppTheme> = emptyList(),
     val customReaderThemes: List<ReaderTheme> = emptyList(),
@@ -150,7 +150,7 @@ object SharedLibrarySnapshotJson {
             appTextDimFactorDark = root.float("appTextDimFactorDark")
                 ?: root.float("appTextDimFactor")
                 ?: 1.0f,
-            appSeedColor = root.int("appSeedColor")?.let { Color(it) },
+            appSeedColor = if ("appSeedColor" in root) root.int("appSeedColor")?.let { Color(it) } else DoxaThemeSeed,
             appFontPreference = root["appFontPreference"]
                 ?.takeUnless { it is JsonNull }
                 ?.asAppFontPreferenceOrNull()

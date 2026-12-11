@@ -59,7 +59,6 @@ internal fun SharedLibrarySnapshot.withDesktopDefaults(): SharedLibrarySnapshot 
     }
     return copy(
         books = migratedBooks,
-        appSeedColor = appSeedColor ?: DesktopDefaultAppSeedColor,
         readerDefaultSettings = migratedTextDefaults,
         pdfReaderDefaultSettings = migratedPdfDefaults,
         desktopReaderDefaultsVersion = DesktopReaderDefaultsVersion

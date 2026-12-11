@@ -25,7 +25,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import com.aryan.reader.shared.DoxaThemeSeed
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -58,7 +58,6 @@ import java.awt.Toolkit
 import java.awt.event.KeyEvent as AwtKeyEvent
 import java.util.concurrent.atomic.AtomicReference
 
-internal val DesktopDefaultAppSeedColor = Color(0xFFFFB300)
 
 private val DesktopReaderWindowFullscreenExitFocusRetryDelaysMillis = longArrayOf(160L, 200L)
 
@@ -147,7 +146,7 @@ private fun EpistemeDesktopStartupScreen(window: Component?) {
         appContrastOption = AppContrastOption.STANDARD,
         appTextDimFactorLight = 1.0f,
         appTextDimFactorDark = 1.0f,
-        appSeedColor = DesktopDefaultAppSeedColor
+        appSeedColor = DoxaThemeSeed
     ) {
         EpistemeDesktopWindowChromeEffect(
             window = window,

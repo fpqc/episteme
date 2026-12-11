@@ -45,8 +45,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -66,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.aryan.reader.shared.DoxaThemeSeed
 import com.aryan.reader.shared.AppContrastOption
 import com.aryan.reader.shared.AppThemeMode
 import com.aryan.reader.shared.CustomAppTheme
@@ -81,82 +80,6 @@ import com.materialkolor.dynamicColorScheme
 import kotlin.random.Random
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-
-private val SharedLightColorScheme = lightColorScheme(
-    primary = Color(0xFF4C662B),
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFCDEDA3),
-    onPrimaryContainer = Color(0xFF354E16),
-    secondary = Color(0xFF586249),
-    onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFDCE7C8),
-    onSecondaryContainer = Color(0xFF404A33),
-    tertiary = Color(0xFF386663),
-    onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFBCECE7),
-    onTertiaryContainer = Color(0xFF1F4E4B),
-    error = Color(0xFFBA1A1A),
-    onError = Color(0xFFFFFFFF),
-    errorContainer = Color(0xFFFFDAD6),
-    onErrorContainer = Color(0xFF93000A),
-    background = Color(0xFFF9FAEF),
-    onBackground = Color(0xFF1A1C16),
-    surface = Color(0xFFF9FAEF),
-    onSurface = Color(0xFF1A1C16),
-    surfaceVariant = Color(0xFFE1E4D5),
-    onSurfaceVariant = Color(0xFF44483D),
-    outline = Color(0xFF75796C),
-    outlineVariant = Color(0xFFC5C8BA),
-    scrim = Color(0xFF000000),
-    inverseSurface = Color(0xFF2F312A),
-    inverseOnSurface = Color(0xFFF1F2E6),
-    inversePrimary = Color(0xFFB1D18A),
-    surfaceDim = Color(0xFFDADBD0),
-    surfaceBright = Color(0xFFF9FAEF),
-    surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFF3F4E9),
-    surfaceContainer = Color(0xFFEEEFE3),
-    surfaceContainerHigh = Color(0xFFE8E9DE),
-    surfaceContainerHighest = Color(0xFFE2E3D8)
-)
-
-private val SharedDarkColorScheme = darkColorScheme(
-    primary = Color(0xFFB1D18A),
-    onPrimary = Color(0xFF1F3701),
-    primaryContainer = Color(0xFF354E16),
-    onPrimaryContainer = Color(0xFFCDEDA3),
-    secondary = Color(0xFFBFCBAD),
-    onSecondary = Color(0xFF2A331E),
-    secondaryContainer = Color(0xFF404A33),
-    onSecondaryContainer = Color(0xFFDCE7C8),
-    tertiary = Color(0xFFA0D0CB),
-    onTertiary = Color(0xFF003735),
-    tertiaryContainer = Color(0xFF1F4E4B),
-    onTertiaryContainer = Color(0xFFBCECE7),
-    error = Color(0xFFFFB4AB),
-    onError = Color(0xFF690005),
-    errorContainer = Color(0xFF93000A),
-    onErrorContainer = Color(0xFFFFDAD6),
-    background = Color(0xFF12140E),
-    onBackground = Color(0xFFE2E3D8),
-    surface = Color(0xFF12140E),
-    onSurface = Color(0xFFE2E3D8),
-    surfaceVariant = Color(0xFF44483D),
-    onSurfaceVariant = Color(0xFFC5C8BA),
-    outline = Color(0xFF8F9285),
-    outlineVariant = Color(0xFF44483D),
-    scrim = Color(0xFF000000),
-    inverseSurface = Color(0xFFE2E3D8),
-    inverseOnSurface = Color(0xFF2F312A),
-    inversePrimary = Color(0xFF4C662B),
-    surfaceDim = Color(0xFF12140E),
-    surfaceBright = Color(0xFF383A32),
-    surfaceContainerLowest = Color(0xFF0C0F09),
-    surfaceContainerLow = Color(0xFF1A1C16),
-    surfaceContainer = Color(0xFF1E201A),
-    surfaceContainerHigh = Color(0xFF282B24),
-    surfaceContainerHighest = Color(0xFF33362E)
-)
 
 @Composable
 fun SharedAppTheme(
@@ -238,19 +161,12 @@ fun sharedAppColorScheme(
     contrastLevel: Double,
     textDimFactor: Float
 ): ColorScheme {
-    val baseColorScheme = seedColor?.let {
-        dynamicColorScheme(
-            seedColor = it,
-            isDark = darkTheme,
-            contrastLevel = contrastLevel,
-            style = PaletteStyle.Fidelity
-        )
-    } ?: if (darkTheme) {
-        SharedDarkColorScheme
-    } else {
-        SharedLightColorScheme
-    }
-
+    val baseColorScheme = dynamicColorScheme(
+        seedColor = seedColor ?: DoxaThemeSeed,
+        isDark = darkTheme,
+        contrastLevel = contrastLevel,
+        style = PaletteStyle.Fidelity
+    )
     return baseColorScheme.withTextDimFactor(textDimFactor)
 }
 
@@ -1203,6 +1119,7 @@ private data class AppThemePreset(
 )
 
 private val AppThemePresets = listOf(
+    AppThemePreset("app_name", "Doxa", DoxaThemeSeed),
     AppThemePreset("desktop_theme_preset_ocean", "Ocean", Color(0xFF00668B)),
     AppThemePreset("desktop_theme_preset_mint", "Mint", Color(0xFF006C4C)),
     AppThemePreset("desktop_theme_preset_rose", "Rose", Color(0xFF9C4146)),

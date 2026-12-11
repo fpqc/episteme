@@ -225,12 +225,15 @@ fun AppFontPreference.toBaselineAppFontFamily(): FontFamily? {
     }
 }
 
+/** The orange delta in Doxa's launcher artwork. */
+val DoxaThemeSeed = Color(0xFFF3A047)
+
 data class AppAppearanceState(
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val contrastOption: AppContrastOption = AppContrastOption.STANDARD,
     val textDimFactorLight: Float = 1.0f,
     val textDimFactorDark: Float = 1.0f,
-    val seedColor: Color? = null,
+    val seedColor: Color? = DoxaThemeSeed,
     val fontPreference: AppFontPreference = AppFontPreference.System,
     val customThemes: List<CustomAppTheme> = emptyList(),
 )
@@ -506,7 +509,7 @@ data class SharedReaderScreenState(
     val appContrastOption: AppContrastOption = AppContrastOption.STANDARD,
     val appTextDimFactorLight: Float = 1.0f,
     val appTextDimFactorDark: Float = 1.0f,
-    val appSeedColor: Color? = null,
+    val appSeedColor: Color? = DoxaThemeSeed,
     val appFontPreference: AppFontPreference = AppFontPreference.System,
     val customAppThemes: List<CustomAppTheme> = emptyList(),
     val customReaderThemes: List<ReaderTheme> = emptyList(),

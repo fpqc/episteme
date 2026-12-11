@@ -196,6 +196,7 @@ import com.aryan.reader.shared.shouldDownloadRemoteCloudBookContent
 import com.aryan.reader.shared.shouldUploadLocalCloudBookContent
 import com.aryan.reader.shared.shouldUploadLocalCloudBookMetadataUpdate
 import com.aryan.reader.shared.sharedCloudBookContentFileName
+import com.aryan.reader.shared.DoxaThemeSeed
 import com.aryan.reader.shared.AppAction as SharedAppAction
 import com.aryan.reader.shared.LibraryAction as SharedLibraryAction
 import com.aryan.reader.shared.LibraryTagPolicy
@@ -855,7 +856,11 @@ open class MainViewModel(application: Application) : AndroidViewModel(applicatio
                 } catch (_: Exception) { AppContrastOption.STANDARD },
                 textDimFactorLight = prefs.getFloat(KEY_APP_TEXT_DIM_FACTOR_LIGHT, prefs.getFloat(KEY_APP_TEXT_DIM_FACTOR, 1.0f)),
                 textDimFactorDark = prefs.getFloat(KEY_APP_TEXT_DIM_FACTOR_DARK, prefs.getFloat(KEY_APP_TEXT_DIM_FACTOR, 1.0f)),
-                seedColor = if (prefs.contains(KEY_APP_SEED_COLOR)) androidx.compose.ui.graphics.Color(prefs.getInt(KEY_APP_SEED_COLOR, 0)) else null,
+                seedColor = when {
+                    prefs.contains(KEY_APP_SEED_COLOR) -> androidx.compose.ui.graphics.Color(prefs.getInt(KEY_APP_SEED_COLOR, 0))
+                    prefs.getBoolean(KEY_APP_DYNAMIC_COLOR, false) -> null
+                    else -> DoxaThemeSeed
+                },
                 fontPreference = loadAppFontPreference(prefs),
                 customThemes = loadCustomAppThemes(prefs),
             )
@@ -10408,6 +10413,7 @@ open class MainViewModel(application: Application) : AndroidViewModel(applicatio
         _internalState.update { it.withSharedAppAction(SharedAppAction.AppSeedColorChanged(color)) }
         prefs.edit {
             if (color == null) {
+                putBoolean(KEY_APP_DYNAMIC_COLOR, true)
                 remove(KEY_APP_SEED_COLOR)
             } else {
                 putInt(KEY_APP_SEED_COLOR, (color).toArgb())
@@ -10654,6 +10660,7 @@ open class MainViewModel(application: Application) : AndroidViewModel(applicatio
         private const val KEY_SCREEN_CAPTURE_PROTECTION = "screen_capture_protection_enabled"
         private const val KEY_APP_THEME_MODE = "app_theme_mode"
         private const val KEY_APP_CONTRAST_OPTION = "app_contrast_option"
+        private const val KEY_APP_DYNAMIC_COLOR = "app_dynamic_color"
         private const val KEY_APP_SEED_COLOR = "app_seed_color"
         private const val KEY_APP_TEXT_DIM_FACTOR = "app_text_dim_factor"
         private const val KEY_APP_TEXT_DIM_FACTOR_LIGHT = "app_text_dim_factor_light"

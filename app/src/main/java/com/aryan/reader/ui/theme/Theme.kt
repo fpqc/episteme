@@ -25,8 +25,6 @@ import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
@@ -40,92 +38,15 @@ import com.aryan.reader.shared.SharedEInkTheme
 import com.aryan.reader.shared.rememberEInkDisplayController
 import com.aryan.reader.shared.ui.EInkPanelActions
 import com.aryan.reader.shared.ui.LocalEInkPanelActions
-import com.materialkolor.PaletteStyle
+import com.aryan.reader.shared.ui.sharedAppColorScheme
 import androidx.compose.ui.platform.LocalContext
 import com.aryan.reader.shared.ui.withAppFontFamily
-import com.materialkolor.dynamicColorScheme
 import timber.log.Timber
-
-private val lightScheme = lightColorScheme(
-    primary = primaryLight,
-    onPrimary = onPrimaryLight,
-    primaryContainer = primaryContainerLight,
-    onPrimaryContainer = onPrimaryContainerLight,
-    secondary = secondaryLight,
-    onSecondary = onSecondaryLight,
-    secondaryContainer = secondaryContainerLight,
-    onSecondaryContainer = onSecondaryContainerLight,
-    tertiary = tertiaryLight,
-    onTertiary = onTertiaryLight,
-    tertiaryContainer = tertiaryContainerLight,
-    onTertiaryContainer = onTertiaryContainerLight,
-    error = errorLight,
-    onError = onErrorLight,
-    errorContainer = errorContainerLight,
-    onErrorContainer = onErrorContainerLight,
-    background = backgroundLight,
-    onBackground = onBackgroundLight,
-    surface = surfaceLight,
-    onSurface = onSurfaceLight,
-    surfaceVariant = surfaceVariantLight,
-    onSurfaceVariant = onSurfaceVariantLight,
-    outline = outlineLight,
-    outlineVariant = outlineVariantLight,
-    scrim = scrimLight,
-    inverseSurface = inverseSurfaceLight,
-    inverseOnSurface = inverseOnSurfaceLight,
-    inversePrimary = inversePrimaryLight,
-    surfaceDim = surfaceDimLight,
-    surfaceBright = surfaceBrightLight,
-    surfaceContainerLowest = surfaceContainerLowestLight,
-    surfaceContainerLow = surfaceContainerLowLight,
-    surfaceContainer = surfaceContainerLight,
-    surfaceContainerHigh = surfaceContainerHighLight,
-    surfaceContainerHighest = surfaceContainerHighestLight,
-)
-
-private val darkScheme = darkColorScheme(
-    primary = primaryDark,
-    onPrimary = onPrimaryDark,
-    primaryContainer = primaryContainerDark,
-    onPrimaryContainer = onPrimaryContainerDark,
-    secondary = secondaryDark,
-    onSecondary = onSecondaryDark,
-    secondaryContainer = secondaryContainerDark,
-    onSecondaryContainer = onSecondaryContainerDark,
-    tertiary = tertiaryDark,
-    onTertiary = onTertiaryDark,
-    tertiaryContainer = tertiaryContainerDark,
-    onTertiaryContainer = onTertiaryContainerDark,
-    error = errorDark,
-    onError = onErrorDark,
-    errorContainer = errorContainerDark,
-    onErrorContainer = onErrorContainerDark,
-    background = backgroundDark,
-    onBackground = onBackgroundDark,
-    surface = surfaceDark,
-    onSurface = onSurfaceDark,
-    surfaceVariant = surfaceVariantDark,
-    onSurfaceVariant = onSurfaceVariantDark,
-    outline = outlineDark,
-    outlineVariant = outlineVariantDark,
-    scrim = scrimDark,
-    inverseSurface = inverseSurfaceDark,
-    inverseOnSurface = inverseOnSurfaceDark,
-    inversePrimary = inversePrimaryDark,
-    surfaceDim = surfaceDimDark,
-    surfaceBright = surfaceBrightDark,
-    surfaceContainerLowest = surfaceContainerLowestDark,
-    surfaceContainerLow = surfaceContainerLowDark,
-    surfaceContainer = surfaceContainerDark,
-    surfaceContainerHigh = surfaceContainerHighDark,
-    surfaceContainerHighest = surfaceContainerHighestDark,
-)
 
 @Composable
 fun AppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     seedColor: Color? = null,
     contrastLevel: Double = 0.0,
     textDimFactor: Float = 1.0f,
@@ -140,28 +61,14 @@ fun AppTheme(
     val baseColorScheme = remember(
         darkTheme, dynamicColor, supportsDynamicColor, seedColor, contrastLevel
     ) {
-        when {
-            seedColor != null -> dynamicColorScheme(
-                seedColor = seedColor,
-                isDark = darkTheme,
-                contrastLevel = contrastLevel,
-                style = PaletteStyle.Fidelity
+        val seeded = sharedAppColorScheme(darkTheme, seedColor, contrastLevel, textDimFactor = 1f)
+        if (seedColor == null && dynamicColor && supportsDynamicColor) {
+            resolveDynamicScheme(
+                dynamic = { if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context) },
+                static = seeded,
             )
-            dynamicColor && supportsDynamicColor -> {
-                if (darkTheme) {
-                    resolveDynamicScheme(
-                        dynamic = { dynamicDarkColorScheme(context) },
-                        static = darkScheme,
-                    )
-                } else {
-                    resolveDynamicScheme(
-                        dynamic = { dynamicLightColorScheme(context) },
-                        static = lightScheme,
-                    )
-                }
-            }
-            darkTheme -> darkScheme
-            else -> lightScheme
+        } else {
+            seeded
         }
     }
 

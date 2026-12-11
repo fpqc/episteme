@@ -380,8 +380,9 @@ fun AppAppearanceState.reduce(action: AppAction): AppAppearanceState {
         )
         is AppAction.CustomAppThemeDeleted -> {
             val updatedThemes = customThemes.filterNot { it.id == action.themeId }
-            val shouldClearSeed = seedColor != null && updatedThemes.none { it.seedColor == seedColor }
-            copy(customThemes = updatedThemes, seedColor = if (shouldClearSeed) null else seedColor)
+            val shouldClearSeed = customThemes.any { it.id == action.themeId && it.seedColor == seedColor } &&
+                updatedThemes.none { it.seedColor == seedColor }
+            copy(customThemes = updatedThemes, seedColor = if (shouldClearSeed) DoxaThemeSeed else seedColor)
         }
         else -> this
     }

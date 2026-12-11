@@ -28,6 +28,14 @@ class SharedLibrarySnapshotJsonTest {
         assertEquals(0, decoded.mainScreenStartPage)
         assertEquals(0, decoded.libraryScreenStartPage)
         assertFalse(decoded.hideReaderAi)
+        assertEquals(DoxaThemeSeed, decoded.appSeedColor)
+    }
+
+    @Test
+    fun `explicit dynamic theme survives a snapshot round trip`() {
+        val snapshot = SharedLibrarySnapshot(appSeedColor = null)
+        val decoded = SharedLibrarySnapshotJson.decodeOrEmpty(SharedLibrarySnapshotJson.encode(snapshot))
+        assertEquals(null, decoded.appSeedColor)
     }
 
     @Test

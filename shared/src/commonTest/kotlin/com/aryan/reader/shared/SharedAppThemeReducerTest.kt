@@ -1,6 +1,8 @@
 package com.aryan.reader.shared
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import com.aryan.reader.shared.ui.sharedAppColorScheme
 import androidx.compose.ui.text.font.FontFamily
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -8,6 +10,20 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SharedAppThemeReducerTest {
+
+    @Test
+    fun `default light and dark schemes use the orange delta and contrasting text`() {
+        assertEquals(Color(0xFFF3A047), SharedReaderScreenState().appSeedColor)
+        for (dark in listOf(false, true)) {
+            val scheme = sharedAppColorScheme(dark, null, 0.0, 1f)
+            val explicit = sharedAppColorScheme(dark, DoxaThemeSeed, 0.0, 1f)
+            assertEquals(explicit.primary, scheme.primary)
+            assertTrue(scheme.primary.red > scheme.primary.green && scheme.primary.green > scheme.primary.blue)
+            val ink = scheme.onPrimary.luminance()
+            val fill = scheme.primary.luminance()
+            assertTrue((maxOf(ink, fill) + 0.05f) / (minOf(ink, fill) + 0.05f) >= 4.5f)
+        }
+    }
 
     @Test
     fun `app appearance actions update shared settings`() {
@@ -42,14 +58,14 @@ class SharedAppThemeReducerTest {
     }
 
     @Test
-    fun `deleting selected custom app theme clears orphaned seed color`() {
+    fun `deleting selected custom app theme restores the Doxa seed`() {
         val theme = CustomAppTheme(id = "forest", name = "Forest", seedColor = Color(0xFF006C4C))
         val state = SharedReaderScreenState()
             .reduce(AppAction.CustomAppThemeAdded(theme))
             .reduce(AppAction.CustomAppThemeDeleted(theme.id))
 
         assertTrue(state.customAppThemes.isEmpty())
-        assertNull(state.appSeedColor)
+        assertEquals(DoxaThemeSeed, state.appSeedColor)
     }
 
     @Test
