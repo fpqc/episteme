@@ -299,8 +299,7 @@ internal fun EpubReaderPageSliderLayer(
     nativeVerticalTotalPages: Int,
     clientHeightPx: Int,
     webViewRefForTts: WebView?,
-    bottomChromePadding: Dp,
-    isJumpHistoryVisible: Boolean,
+    paddingAboveJumpBar: Dp,
     isPageInfoVisible: Boolean,
     pageInfoPosition: PageInfoPosition,
     pageInfoBarHeight: Dp,
@@ -411,8 +410,7 @@ internal fun EpubReaderPageSliderLayer(
         },
         modifier = modifier
             .padding(
-                bottom = bottomChromePadding +
-                    if (isJumpHistoryVisible) 40.dp else 0.dp +
+                bottom = paddingAboveJumpBar +
                     if (isPageInfoVisible && pageInfoPosition == PageInfoPosition.BOTTOM) {
                         pageInfoBarHeight
                     } else {
