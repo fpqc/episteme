@@ -312,6 +312,7 @@ private class SemanticHtmlParser(
     private var combinedRules: OptimizedCssRules = cssRules
     private var sortedRuleBuckets: SortedCssRuleBuckets = cssRules.sortedForMatching()
     private val currentFontFamilyMap: MutableMap<String, FontFamily> = fontFamilyMap.toMutableMap()
+    private val quoteDepth = CssQuoteDepth()
     private var nextBlockIndex = 0
 
     fun parse(html: String): List<SemanticBlock> {
@@ -986,18 +987,10 @@ private class SemanticHtmlParser(
     private fun CssStyle.isBlockLevelPseudoDisplay(): Boolean =
         display?.trim()?.lowercase() in blockLevelPseudoDisplays
 
-    /**
-     * Materializes a container's `::before`/`::after` declaration together with the
-     * style it renders in. Returns null when the pseudo has no content or is hidden.
-     */
-    private fun generatedPseudoText(
-        element: Element,
-        inheritedStyle: CssStyle,
-        pseudoElement: String
-    ): Pair<String, CssStyle>? {
-        val pseudoStyle = getPseudoElementStyle(element, pseudoElement, inheritedStyle)
+    /** Materializes the text of a block-level pseudo-element at its position in document order. */
+    private fun generatedPseudoText(element: Element, pseudoStyle: CssStyle): String? {
         if (pseudoStyle.display == "none") return null
-        val raw = materializeCssGeneratedContent(pseudoStyle.content) { attribute ->
+        val raw = materializeCssGeneratedContent(pseudoStyle.content, quoteDepth) { attribute ->
             element.attr(attribute).ifBlank { null }
         } ?: return null
         val collapsed = when (pseudoStyle.whiteSpace) {
@@ -1011,7 +1004,7 @@ private class SemanticHtmlParser(
             "capitalize" -> collapsed.capitalizeWords()
             else -> collapsed
         }
-        return transformed.takeIf { it.isNotBlank() }?.let { it to pseudoStyle }
+        return transformed.takeIf { it.isNotBlank() }
     }
 
     private fun generatedPseudoParagraph(
@@ -1056,15 +1049,16 @@ private class SemanticHtmlParser(
         // and paragraph bodies emitted generated content. Block-level generated
         // text becomes its own block above the children; inline generated text
         // joins the first/last text run of the container.
-        val beforePseudo = generatedPseudoText(element, style, "before")
-        val afterPseudo = generatedPseudoText(element, style, "after")
-        val blockBeforePseudo = beforePseudo?.takeIf { it.second.isBlockLevelPseudoDisplay() }
-        val blockAfterPseudo = afterPseudo?.takeIf { it.second.isBlockLevelPseudoDisplay() }
-        blockBeforePseudo?.let {
-            children.add(generatedPseudoParagraph("before", it.first, it.second, style))
+        val before = getPseudoElementStyle(element, "before", style)
+        val after = getPseudoElementStyle(element, "after", style)
+        fun appendBlockPseudo(which: String, pseudo: CssStyle) {
+            generatedPseudoText(element, pseudo)?.let { text ->
+                children.add(generatedPseudoParagraph(which, text, pseudo, style))
+            }
         }
-        var attachInlineBefore = beforePseudo != null && blockBeforePseudo == null
-        val attachInlineAfter = afterPseudo != null && blockAfterPseudo == null
+        if (before.isBlockLevelPseudoDisplay()) appendBlockPseudo("before", before)
+        var attachInlineBefore = before.content != null && !before.isBlockLevelPseudoDisplay()
+        val attachInlineAfter = after.content != null && !after.isBlockLevelPseudoDisplay()
 
         fun flushTextBuffer(
             attachGeneratedBefore: Boolean = false,
@@ -1124,9 +1118,7 @@ private class SemanticHtmlParser(
         }
 
         flushTextBuffer(attachGeneratedBefore = attachInlineBefore, attachGeneratedAfter = attachInlineAfter)
-        blockAfterPseudo?.let {
-            children.add(generatedPseudoParagraph("after", it.first, it.second, style))
-        }
+        if (after.isBlockLevelPseudoDisplay()) appendBlockPseudo("after", after)
         return children
     }
 
@@ -1392,7 +1384,7 @@ private class SemanticHtmlParser(
         fun appendGeneratedContent(element: Element, inheritedStyle: CssStyle, pseudoElement: String) {
             val generatedStyle = getPseudoElementStyle(element, pseudoElement, inheritedStyle)
             if (generatedStyle.display == "none") return
-            val text = materializeCssGeneratedContent(generatedStyle.content) { attribute ->
+            val text = materializeCssGeneratedContent(generatedStyle.content, quoteDepth) { attribute ->
                 element.attr(attribute).ifBlank { null }
             } ?: return
             val start = textBuilder.length
