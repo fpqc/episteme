@@ -969,6 +969,7 @@ fun TtsOverlayControls(
     onOverlaySizeChange: (ReaderTtsOverlaySize) -> Unit,
     syncEnabled: Boolean = false,
     onSyncChange: ((Boolean) -> Unit)? = null,
+    onTogglePlayback: () -> Unit = { if (ttsState.isPlaying) ttsController.pause() else ttsController.resume() },
     onLocateCurrentChunk: () -> Unit,
     onOpenTtsSettings: () -> Unit,
     onClose: () -> Unit,
@@ -1100,7 +1101,7 @@ fun TtsOverlayControls(
                     locateButton(36.dp)
                     Box(modifier = Modifier.size(36.dp), contentAlignment = Alignment.Center) {
                         FilledIconButton(
-                            onClick = { if (ttsState.isPlaying) ttsController.pause() else ttsController.resume() },
+                            onClick = onTogglePlayback,
                             modifier = Modifier.size(36.dp),
                             colors = IconButtonDefaults.filledIconButtonColors(
                                 containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
@@ -1168,7 +1169,7 @@ fun TtsOverlayControls(
 
                     Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                         FilledIconButton(
-                            onClick = { if (ttsState.isPlaying) ttsController.pause() else ttsController.resume() },
+                            onClick = onTogglePlayback,
                             modifier = Modifier.size(44.dp),
                             colors = IconButtonDefaults.filledIconButtonColors(
                                 containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
@@ -1392,7 +1393,7 @@ fun TtsOverlayControls(
                             // Giant Play/Pause
                             Box(modifier = Modifier.size(56.dp), contentAlignment = Alignment.Center) {
                                 FilledIconButton(
-                                    onClick = { if (ttsState.isPlaying) ttsController.pause() else ttsController.resume() },
+                                    onClick = onTogglePlayback,
                                     modifier = Modifier.size(56.dp),
                                     colors = IconButtonDefaults.filledIconButtonColors(
                                         containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),

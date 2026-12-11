@@ -219,7 +219,8 @@ class TtsController(context: Context) : Player.Listener {
         continueSession: Boolean = false,
         ttsMode: TtsPlaybackManager.TtsMode,
         playbackSource: String = "READER",
-        authToken: String? = null
+        authToken: String? = null,
+        startPaused: Boolean = false
     ) {
         if (chunks.isEmpty()) {
             Timber.w("TtsController: start called with empty chunks!")
@@ -250,6 +251,7 @@ class TtsController(context: Context) : Player.Listener {
             chapterIndex?.let { putInt(KEY_CHAPTER_INDEX, it) }
             totalChapters?.let { putInt(KEY_TOTAL_CHAPTERS, it) }
             pageIndex?.let { putInt(KEY_PAGE_INDEX, it) }
+            putBoolean(KEY_START_PAUSED, startPaused)
             putInt(KEY_START_CHUNK_INDEX, startChunkIndex)
             putBoolean(KEY_CONTINUE_SESSION, continueSession)
             putString(KEY_TTS_MODE, effectiveTtsMode.name)
