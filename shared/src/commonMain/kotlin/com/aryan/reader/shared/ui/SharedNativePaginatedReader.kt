@@ -684,6 +684,13 @@ internal fun SharedNativePaginatedPagesContent(
                         // whole motion, exactly like the Android pager moving its slots.
                         if (!turnSpec.curlEnabled) {
                             Modifier
+                        } else if (LocalPageTurnStyle.current?.style == PageTurnStyle.PLAY_BOOKS) {
+                            Modifier.sharedRealisticBookPage(
+                                pageOffsetProvider = { turnSpec.offsetForSlot(0) },
+                                touchYProvider = { turnSpec.touchY },
+                                paperColor = renderPlan.background,
+                                rightToLeftPagination = turnSpec.rightToLeft
+                            )
                         } else {
                             Modifier
                                 .graphicsLayer {

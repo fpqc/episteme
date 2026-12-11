@@ -135,6 +135,9 @@ import com.aryan.reader.shared.HighlightStyle
 import com.aryan.reader.shared.ReaderLocator as SharedReaderLocator
 import com.aryan.reader.shared.ui.drawSharedSpreadSpineCrease
 import com.aryan.reader.shared.ui.sharedNativeCssBox
+import com.aryan.reader.shared.ui.LocalPageTurnStyle
+import com.aryan.reader.shared.ui.PageTurnStyle
+import com.aryan.reader.shared.ui.rollingPageCurl
 import com.aryan.reader.shared.ui.sharedPaginatedCurlTranslationX
 import com.aryan.reader.shared.ui.sharedPaginatedPagerRightToLeft
 import com.aryan.reader.shared.ui.spreadPageCurlFold
@@ -3155,6 +3158,16 @@ internal fun Modifier.realisticBookPage(
      */
     pagerRightToLeft: Boolean = false
 ): Modifier = composed {
+
+    if (LocalPageTurnStyle.current?.style == PageTurnStyle.PLAY_BOOKS) {
+        val offset = { (pageIndex - pagerState.currentPage) - pagerState.currentPageOffsetFraction }
+        return@composed this.graphicsLayer {
+            val position = offset()
+            if (position > -1f && position <= 1f) {
+                translationX = sharedPaginatedCurlTranslationX(position, size.width, pagerRightToLeft)
+            }
+        }.rollingPageCurl(offset, { touchY }, paperColor, textureBitmap, textureAlpha, pagerRightToLeft)
+    }
 
     val frontPath = remember { Path() }
     val backPath = remember { Path() }

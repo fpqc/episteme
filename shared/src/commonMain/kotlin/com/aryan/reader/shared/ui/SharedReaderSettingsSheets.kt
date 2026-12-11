@@ -140,6 +140,7 @@ fun SharedReaderVisualOptionsSheet(
                 }
             }
             Spacer(Modifier.height(16.dp))
+            PageTurnStyleOptions()
             Text(labels.systemUi, style = MaterialTheme.typography.titleMedium)
             Text(labels.systemUiDescription, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(12.dp))
@@ -234,6 +235,22 @@ fun SharedReaderVisualOptionsSheet(
             Spacer(Modifier.height(32.dp))
         }
     }
+}
+
+@Composable
+private fun PageTurnStyleOptions() {
+    val preference = LocalPageTurnStyle.current ?: return
+    Text(readerString("page_turn_style", "Page turn style"), style = MaterialTheme.typography.titleMedium)
+    Spacer(Modifier.height(12.dp))
+    val iBooksLabel = readerString("page_turn_style_ibooks", "iBooks Style")
+    val playBooksLabel = readerString("page_turn_style_play_books", "Play Books Style")
+    SharedReaderOptionSegmentedControl(PageTurnStyle.entries, preference.style, preference.onChange) {
+        when (it) {
+            PageTurnStyle.IBOOKS -> iBooksLabel
+            PageTurnStyle.PLAY_BOOKS -> playBooksLabel
+        }
+    }
+    Spacer(Modifier.height(24.dp))
 }
 
 @Composable
@@ -474,6 +491,7 @@ fun SharedPdfVisualOptionsSheet(
                 IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = labels.close) }
             }
             Spacer(Modifier.height(16.dp))
+            PageTurnStyleOptions()
             Text(labels.systemUi, style = MaterialTheme.typography.titleMedium)
             Text(labels.systemUiDescription, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(12.dp))
