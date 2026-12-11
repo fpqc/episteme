@@ -162,6 +162,8 @@ fun PaginatedReaderScreen(
     effectiveText: Color,
     pagerState: PagerState,
     isPageTurnAnimationEnabled: Boolean,
+    onOverviewPageSelected: ((Int) -> Unit)? = null,
+    overviewAnimationMillis: Int = 220,
     isRightToLeftPagination: Boolean = false,
     isTwoPageSpread: Boolean = false,
     pageSpreadGutterDp: Float = EpubPageSpread.SpreadGutterDp.toFloat(),
@@ -791,7 +793,9 @@ fun PaginatedReaderScreen(
         PaginatedReaderContent(
             uiState = uiState,
             pagerState = pagerState,
-            isPageTurnAnimationEnabled = isPageTurnAnimationEnabled,
+            isPageTurnAnimationEnabled = isPageTurnAnimationEnabled && onOverviewPageSelected == null,
+            onOverviewPageSelected = onOverviewPageSelected,
+            overviewAnimationMillis = overviewAnimationMillis,
             isRightToLeftPagination = isRightToLeftPagination,
             isTwoPageSpread = isTwoPageSpread,
             totalBookPageCount = totalPageCount,
@@ -993,7 +997,7 @@ fun PaginatedReaderScreen(
             activeHighlightPalette = activeHighlightPalette,
             onUpdatePalette = onUpdatePalette,
             effectiveText = effectiveText,
-            pageTextureModifier = if (isPageTurnAnimationEnabled) Modifier else textureModifier,
+            pageTextureModifier = if (isPageTurnAnimationEnabled && onOverviewPageSelected == null) Modifier else textureModifier,
             pageTextureBitmap = textureBitmap,
             pageTextureAlpha = activeTextureAlpha.coerceIn(0f, 1f)
         )

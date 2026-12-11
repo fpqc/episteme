@@ -286,6 +286,7 @@ internal fun EpubFootnoteNavigationSheet(
 
 @Composable
 internal fun EpubReaderPageSliderLayer(
+    overviewOpen: Boolean,
     navigation: EpubReaderNavigationState,
     scope: CoroutineScope,
     isVisible: Boolean,
@@ -325,6 +326,11 @@ internal fun EpubReaderPageSliderLayer(
         isTwoPageSpread = isTwoPageSpread,
         totalBookPageCount = totalBookPageCount,
         onScrub = { newValue ->
+            if (overviewOpen) {
+                navigation.isFastScrubbing = true
+                scrollToPaginatedPage(newValue.roundToInt() - 1)
+                return@EpubReaderPageSlider
+            }
             scrubStep = newValue.roundToInt()
             navigation.isFastScrubbing = true
             val scrubOrigin = navigation.pendingSliderJumpOrigin ?: currentJumpLocator().also {
@@ -364,6 +370,10 @@ internal fun EpubReaderPageSliderLayer(
             }
         },
         onJumpToPage = { page ->
+            if (overviewOpen) {
+                scrollToPaginatedPage(page - 1)
+                return@EpubReaderPageSlider
+            }
             scope.launch {
                 navigation.scrubDebounceJob?.cancel()
                 navigation.sliderJumpGeneration += 1
@@ -411,7 +421,7 @@ internal fun EpubReaderPageSliderLayer(
         readerMotionPolicy = motionPolicy
     )
 
-    if (isVisible && navigation.isFastScrubbing) {
+    if (isVisible && !overviewOpen && navigation.isFastScrubbing) {
         PageScrubbingAnimation(
             currentPage = scrubStep ?: navigation.sliderCurrentPage.roundToInt(),
             totalPages = totalPages

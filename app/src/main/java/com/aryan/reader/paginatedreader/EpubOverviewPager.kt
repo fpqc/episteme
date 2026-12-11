@@ -1,0 +1,77 @@
+package com.aryan.reader.paginatedreader
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.PagerSnapDistance
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+
+@Composable
+internal fun EpubOverviewPager(
+    state: PagerState,
+    modifier: Modifier,
+    reverseLayout: Boolean,
+    onSelect: ((Int) -> Unit)?,
+    animationMillis: Int,
+    page: @Composable (Int) -> Unit,
+) {
+    val progress by animateFloatAsState(
+        if (onSelect == null) 0f else 1f, tween(animationMillis), label = "Page overview"
+    )
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val pageWidth = constraints.maxWidth
+        val pageHeight = constraints.maxHeight
+        val inset = maxWidth * (0.15f * progress)
+        HorizontalPager(
+            state = state,
+            modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainer),
+            contentPadding = PaddingValues(horizontal = inset),
+            pageSpacing = 8.dp * progress,
+            beyondViewportPageCount = 1,
+            reverseLayout = reverseLayout,
+            flingBehavior = PagerDefaults.flingBehavior(
+                state = state,
+                pagerSnapDistance = PagerSnapDistance.atMost(if (onSelect == null) 1 else 8)
+            )
+        ) { index ->
+            if (progress == 0f && onSelect == null) {
+                page(index)
+                return@HorizontalPager
+            }
+            // Measure at reading size so the thumbnail keeps the same lines and page breaks.
+            Box(Modifier.layout { measurable, slot ->
+                val child = measurable.measure(Constraints.fixed(pageWidth, pageHeight))
+                val scale = slot.maxWidth.toFloat() / pageWidth.coerceAtLeast(1)
+                layout(slot.maxWidth, (pageHeight * scale).toInt()) {
+                    child.placeWithLayer(0, 0) {
+                        transformOrigin = TransformOrigin(0f, 0f)
+                        scaleX = scale
+                        scaleY = scale
+                        clip = true
+                    }
+                }
+            }) {
+                page(index)
+                if (onSelect != null) {
+                    Box(Modifier.matchParentSize().clickable { onSelect(index) })
+                }
+            }
+        }
+    }
+}

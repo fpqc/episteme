@@ -408,6 +408,7 @@ internal fun EpubReaderRenderSurfaces(
     fragmentJumpLocatorFn: (Int, String?, String?) -> SharedReaderLocator,
     paginatedJumpLocatorForPageFn: (Int, Locator?, Int?, Boolean) -> SharedReaderLocator?,
     recordEpubJumpFn: (SharedReaderLocator?, SharedReaderLocator?) -> Unit,
+    onOverviewPageSelected: ((Int) -> Unit)?,
     startTtsFromSelectionPaginatedFn: (String, Int, Int?) -> Unit,
     onSearchLookupFn: (String)->Unit,
     onTranslateLookupFn: (String)->Unit,
@@ -1948,6 +1949,8 @@ internal fun EpubReaderRenderSurfaces(
                                 .testTag("ReaderContainer")
                         ) {
                             PaginatedReaderScreen(
+                                onOverviewPageSelected = onOverviewPageSelected,
+                                overviewAnimationMillis = motionPolicy.durationMillis(220),
                                 book = epubBook,
                                 bookId = readerCacheBookId,
                                 isDarkTheme = isDarkTheme,

@@ -37,7 +37,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.magnifier
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -173,6 +172,8 @@ internal fun PaginatedReaderContent(
     uiState: PaginatedReaderUiState,
     pagerState: PagerState,
     isPageTurnAnimationEnabled: Boolean,
+    onOverviewPageSelected: ((Int) -> Unit)? = null,
+    overviewAnimationMillis: Int = 220,
     isRightToLeftPagination: Boolean = false,
     isTwoPageSpread: Boolean = false,
     totalBookPageCount: Int = uiState.totalPageCount,
@@ -2016,7 +2017,7 @@ internal fun PaginatedReaderContent(
                         reverseLayout = isRightToLeftPagination,
                         layoutDirectionIsRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
                     )
-                    HorizontalPager(
+                    EpubOverviewPager(
                         state = pagerState,
                         modifier = Modifier.fillMaxSize().onGloballyPositioned { coords ->
                             pagerWindowBounds =
@@ -2032,7 +2033,8 @@ internal fun PaginatedReaderContent(
                                 }
                             }
                         },
-                        beyondViewportPageCount = 1,
+                        onSelect = onOverviewPageSelected,
+                        animationMillis = overviewAnimationMillis,
                         reverseLayout = isRightToLeftPagination
                     ) { spreadIndex ->
                         val spreadOffset =

@@ -1243,6 +1243,8 @@ fun EpubReaderHost(
         currentRenderMode == RenderMode.VERTICAL_SCROLL -> true
         else -> paginatedPagerState.pageCount > 0
     }
+    val pageOverviewOpen = currentRenderMode == RenderMode.PAGINATED && showBars &&
+        !searchState.isSearchActive && !navigation.showFormatAdjustmentBars
     val epubSliderChromeVisible = shouldRenderReaderSlider(
         isToggledOn = isPageSliderVisible,
         isBottomChromeVisible = showBars,
@@ -5443,6 +5445,12 @@ fun EpubReaderHost(
                     fragmentJumpLocatorFn = ::fragmentJumpLocator,
                     paginatedJumpLocatorForPageFn = ::paginatedJumpLocatorForPage,
                     recordEpubJumpFn = ::recordEpubJump,
+                    onOverviewPageSelected = if (pageOverviewOpen) { spread ->
+                        scope.launch {
+                            paginatedPagerState.scrollToPage(spread)
+                            showBars = false
+                        }
+                    } else null,
                     startTtsFromSelectionPaginatedFn = ::startTtsFromSelectionPaginated,
                     onSearchLookupFn = { p0 -> onSearchLookup(p0) },
                     onTranslateLookupFn = { p0 -> onTranslateLookup(p0) },
@@ -6263,7 +6271,11 @@ fun EpubReaderHost(
                 )
 
                 val ttsOverlayPadding = rememberAnimatedDpState(
-                    targetValue = if (showBars) (bottomPadding + 45.dp + 16.dp) else 32.dp,
+                    targetValue = if (showBars) bottomPadding + 61.dp +
+                        (if (pageOverviewOpen && epubSliderChromeVisible) 52.dp else 0.dp) +
+                        (if (pageOverviewOpen && isEpubJumpHistoryVisible) 40.dp else 0.dp) +
+                        (if (pageOverviewOpen && isPageInfoVisible && prefs.pageInfoPosition == PageInfoPosition.BOTTOM) pageInfoBarHeight else 0.dp)
+                    else 32.dp,
                     durationMillis = motionPolicy.durationMillis(200),
                 )
 
@@ -6825,6 +6837,7 @@ fun EpubReaderHost(
                     navigation = navigation,
                     scope = scope,
                     isVisible = epubSliderChromeVisible,
+                    overviewOpen = pageOverviewOpen,
                     totalPages = when {
                         isNativeVerticalMode -> nativeVerticalTotalPages
                         currentRenderMode == RenderMode.VERTICAL_SCROLL -> totalPagesInCurrentChapter
@@ -6850,7 +6863,8 @@ fun EpubReaderHost(
                     jumpTargetForPage = { page -> sliderJumpTargetForPage(page) },
                     scrollNativeProgress = { progress -> requestNativeVerticalProgressScroll(progress) },
                     scrollToPaginatedPage = { page ->
-                        scope.launch { paginatedPagerState.scrollToPage(page) }
+                        if (pageOverviewOpen) paginatedPagerState.requestScrollToPage(page)
+                        else scope.launch { paginatedPagerState.scrollToPage(page) }
                     },
                     paginatedJumpLocatorForPage = { spread ->
                         (paginator as? BookPaginator)?.getLocatorForPage(spreadToBookPage(spread))
