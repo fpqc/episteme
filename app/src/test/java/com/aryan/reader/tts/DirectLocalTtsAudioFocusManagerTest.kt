@@ -1,11 +1,23 @@
 package com.aryan.reader.tts
 
+import com.aryan.reader.shared.LocalTtsInterruptionAction
+import com.aryan.reader.shared.LocalTtsInterruptionState
+import com.aryan.reader.shared.LocalTtsInterruptionEvent
 import android.media.AudioManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class DirectLocalTtsAudioFocusManagerTest {
+
+    @Test
+    fun permanentLossPausesImmediatelyAndGainCannotResume() {
+        for (resumePending in listOf(false, true)) {
+            val loss = LocalTtsInterruptionState(resumePending).reduce(LocalTtsInterruptionEvent.PermanentLoss)
+            assertEquals(LocalTtsInterruptionAction.PAUSE, loss.action)
+            assertEquals(LocalTtsInterruptionAction.NONE, loss.state.reduce(LocalTtsInterruptionEvent.Ended(true)).action)
+        }
+    }
 
     @Test
     fun `transient focus losses including duck map to a transient loss`() {

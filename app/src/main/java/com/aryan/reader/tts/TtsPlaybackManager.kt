@@ -1421,6 +1421,15 @@ class TtsPlaybackManager(
         }
     }
 
+    override fun onLocalTtsFocusLost() {
+        // The focus listener runs on the main looper. Invalidate queued utterances before
+        // an engine completion can advance the chunk or request focus again.
+        if (!isDirectLocalPlayback()) return
+        val transition = localTtsInterruptionState.reduce(LocalTtsInterruptionEvent.PermanentLoss)
+        localTtsInterruptionState = transition.state
+        if (transition.action == LocalTtsInterruptionAction.PAUSE) pauseLocalSpeech()
+    }
+
     override fun onLocalTtsInterruptionEnded(canResume: Boolean) {
         scope.launch(Dispatchers.Main) {
             val transition = localTtsInterruptionState.reduce(
