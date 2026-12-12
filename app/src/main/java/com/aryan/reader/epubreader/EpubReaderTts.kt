@@ -164,12 +164,14 @@ fun TtsSessionObserver(
                 if (isReaderSource) {
                     if (completionCount > handledCompletionCount) {
                         handledCompletionCount = completionCount
+                        val request = currentState.completionRequest?.takeIf(ReaderSpeechRequests::valid) ?: return@collect
                         Timber.tag("TTS_CHAPTER_CHANGE_DIAG").i(
                             "TTS finished chapter naturally (completion=$completionCount). Checking for next content."
                         )
 
                         if (currentRenderModeState.value == RenderMode.VERTICAL_SCROLL) {
                             handleVerticalAutoAdvance(
+                                request = request,
                                 webViewRef = webViewRefState.value,
                                 loadedChunkCount = loadedChunkCountState.value,
                                 totalChunksInChapter = totalChunksInChapterState.value,
@@ -194,6 +196,7 @@ fun TtsSessionObserver(
                             )
                         } else if (currentRenderModeState.value == RenderMode.PAGINATED) {
                             handlePaginatedAutoAdvance(
+                                request = request,
                                 ttsController = ttsController,
                                 paginator = paginatorState.value,
                                 pagerState = pagerStateState.value,
@@ -352,6 +355,7 @@ fun TtsHighlightHandler(
 
 @OptIn(UnstableApi::class)
 private fun handleVerticalAutoAdvance(
+    request: Long,
     webViewRef: WebView?,
     loadedChunkCount: Int,
     totalChunksInChapter: Int,
@@ -371,7 +375,6 @@ private fun handleVerticalAutoAdvance(
     ttsReplacementPreferences: ReaderTtsReplacementPreferences,
     ttsReplacementBookId: String?
 ) {
-    val request = ReaderSpeechRequests.current()
     val completedChapter = currentTtsChapterIndex ?: return
 
     scope.launch {
@@ -523,6 +526,7 @@ private suspend fun startNextVerticalTtsChapter(
 @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
 @OptIn(UnstableApi::class)
 private fun handlePaginatedAutoAdvance(
+    request: Long,
     ttsController: TtsController,
     paginator: IPaginator?,
     pagerState: PagerState,
@@ -539,7 +543,6 @@ private fun handlePaginatedAutoAdvance(
     isTwoPageSpread: Boolean = false,
     totalBookPageCount: Int = 0
 ) {
-    val request = ReaderSpeechRequests.current()
     val completedChapter = currentTtsChapterIndex ?: run {
         onUpdateTtsChapter(null)
         return

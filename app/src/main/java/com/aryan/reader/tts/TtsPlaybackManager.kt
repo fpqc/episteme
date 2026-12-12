@@ -418,6 +418,8 @@ class TtsPlaybackManager(
          * finished session from another book cannot advance this one.
          */
         val completionCount: Long = 0L,
+        // Captured with the completion, before the reader's next state poll.
+        val completionRequest: Long? = null,
         val playbackSource: String? = null,
         val ttsMode: String = TtsMode.CLOUD.name,
         val transcriptStartIndex: Int = 0,
@@ -1423,6 +1425,7 @@ class TtsPlaybackManager(
                 currentWordSourceCfi = null,
                 currentWordStartOffset = -1,
                 sessionFinished = true,
+                completionRequest = if (it.sessionFinished) it.completionRequest else ReaderSpeechRequests.current(),
                 completionCount = nextTtsCompletionCount(it.completionCount, it.sessionFinished)
             ) }
             Timber.tag(TTS_LOCAL_SPEAK_DIAG_TAG).i("session-finished chunk=${utterance.chunkIndex}")
@@ -1501,6 +1504,7 @@ class TtsPlaybackManager(
     override fun onLocalTtsOutputBecameNoisy() {
         scope.launch(Dispatchers.Main) {
             if (!isDirectLocalPlayback()) return@launch
+            notifyReaderPause()
             val transition = localTtsInterruptionState.reduce(
                 LocalTtsInterruptionEvent.OutputBecameNoisy(playbackWasActive = localIsPlaying() || _ttsState.value.isLoading)
             )
@@ -1910,6 +1914,7 @@ class TtsPlaybackManager(
             currentWordSourceCfi = null,
             currentWordStartOffset = -1,
             sessionFinished = true,
+            completionRequest = if (it.sessionFinished) it.completionRequest else ReaderSpeechRequests.current(),
             completionCount = nextTtsCompletionCount(it.completionCount, it.sessionFinished)
         ) }
     }
@@ -2526,6 +2531,8 @@ class TtsPlaybackManager(
                 totalChunks = nextState.totalChunks,
                 bookProgressPercent = nextState.bookProgressPercent,
                 sessionFinished = latest.sessionFinished || nextState.sessionFinished,
+                completionRequest = if (nextState.sessionFinished && !latest.sessionFinished)
+                    ReaderSpeechRequests.current() else latest.completionRequest,
                 completionCount = if (nextState.sessionFinished) {
                     nextTtsCompletionCount(latest.completionCount, latest.sessionFinished)
                 } else {
@@ -2912,7 +2919,21 @@ class TtsPlaybackManager(
         }
     }
 
+    override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+        if (isDirectLocalPlayback() || _ttsState.value.playbackSource != "READER") return
+        if (playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS) {
+            ReaderSpeechRequests.interruptedBook = bookId
+            visibleReader()?.interruption(true)
+        } else if (bookId != null && ReaderSpeechRequests.interruptedBook == bookId) {
+            ReaderSpeechRequests.interruptedBook = null
+            visibleReader()?.interruption(false)
+        }
+    }
+
     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+        if (!isDirectLocalPlayback() && !playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS) {
+            notifyReaderPause()
+        }
         Timber.tag("TTS_CLOUD_DIAG").d("onPlayWhenReadyChanged: playWhenReady=$playWhenReady, reason=$reason")
         logMediaTransport(
             "tts-play-when-ready-changed",
@@ -3187,6 +3208,7 @@ class TtsPlaybackManager(
             putInt("currentWordStartOffset", state.currentWordStartOffset)
             putBoolean("sessionFinished", state.sessionFinished)
             putLong("completionCount", state.completionCount)
+            state.completionRequest?.let { putLong("completionRequest", it) }
             putString("playbackSource", state.playbackSource)
             putString("ttsMode", state.ttsMode)
             putInt("transcriptStartIndex", transcriptRange.first)

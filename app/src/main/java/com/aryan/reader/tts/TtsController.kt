@@ -489,6 +489,7 @@ class TtsController(context: Context) : Player.Listener {
                 // keeps the last value instead of falling back to 0, so a watcher cannot see
                 // the counter move backwards and stop matching.
                 completionCount = serviceCompletionCount ?: currentState.completionCount,
+                completionRequest = customState.getLong("completionRequest", -1).takeIf { it >= 0 },
                 playbackSource = playbackSource,
                 ttsMode = serviceMode,
                 transcriptStartIndex = transcriptStartIndex,
