@@ -58,7 +58,8 @@ fun fishModelHeaderForTtsModel(ttsModel: String): String =
     ttsModel.substringAfter(':', FISH_BYOK_MODEL_HEADER).ifBlank { FISH_BYOK_MODEL_HEADER }
 const val FISH_CLOUD_AUDIO_EXTENSION = "mp3"
 
-const val TTS_CHUNK_MAX_LENGTH = 250
+private const val TTS_SENTENCE_GROUP_TARGET = 250
+const val TTS_CHUNK_MAX_LENGTH = 2000
 const val DEFAULT_SPEAKER_ID = "Aoede"
 internal const val TTS_SETTINGS_PREFS_NAME = "epub_reader_settings"
 internal const val TTS_SPEAKER_KEY = "tts_speaker"
@@ -407,6 +408,8 @@ fun splitTextIntoChunksWithSourceOffsets(
 ): List<TtsChunkSourceSpan> {
     if (text.isBlank()) return emptyList()
 
+    // Group short sentences for playback, but give a single sentence room to finish.
+    val groupTarget = minOf(TTS_SENTENCE_GROUP_TARGET, maxLengthPerChunk)
     val spans = mutableListOf<TtsChunkSourceSpan>()
     val currentChunk = StringBuilder()
     var currentChunkStart = -1
@@ -435,7 +438,7 @@ fun splitTextIntoChunksWithSourceOffsets(
                 continue
             }
 
-            if (currentChunk.isNotEmpty() && currentChunk.length + part.length + 1 > maxLengthPerChunk) {
+            if (currentChunk.isNotEmpty() && currentChunk.length + part.length + 1 > groupTarget) {
                 flushCurrentChunk()
                 currentChunk.append(part)
             } else {
