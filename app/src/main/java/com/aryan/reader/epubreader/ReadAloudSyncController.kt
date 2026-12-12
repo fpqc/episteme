@@ -136,7 +136,12 @@ internal class ReadAloudSyncController {
             }
             SyncEvent.Disable -> {
                 val release = phase is SyncPhase.Turning || phase is SyncPhase.Held && phase.resumeOnClose
-                if (release) change(SyncPhase.Inactive, SyncAction.Resume) else change(SyncPhase.Inactive)
+                val pending = (phase as? SyncPhase.Turning)?.pending ?: (phase as? SyncPhase.Held)?.pending
+                when {
+                    !release -> change(SyncPhase.Inactive)
+                    pending != null -> change(SyncPhase.Inactive, SyncAction.Load(pending.target, state.request + 1, true))
+                    else -> change(SyncPhase.Inactive, SyncAction.Resume)
+                }
             }
         }
     }

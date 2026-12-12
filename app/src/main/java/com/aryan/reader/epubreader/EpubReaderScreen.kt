@@ -1949,7 +1949,7 @@ fun EpubReaderHost(
 
     val syncController = remember(bookId) { ReadAloudSyncController() }
     val syncLifecycle = LocalLifecycleOwner.current.lifecycle
-    fun readerVisible() = syncLifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) &&
+    fun readerVisible() = syncLifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
         (context.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager).isInteractive
 
     fun controlsVisible() = showBars || searchState.isSearchActive || navigation.showFormatAdjustmentBars
@@ -2231,7 +2231,7 @@ fun EpubReaderHost(
                         spokenText = slicedText,
                     )
 
-                    if (wholeChunk && (!syncSpeechOnTurn || !isActiveReaderTtsForCurrentBook() ||
+                    if (wholeChunk && (!isActiveReaderTtsForCurrentBook() ||
                             ttsState.sessionEndedByStop || ttsState.sessionFinished)) return@launch
                     val sessionChunks = if (wholeChunk) chunks else chunks.toMutableList().also {
                         it[foundIdx] = newChunk
@@ -2353,14 +2353,15 @@ fun EpubReaderHost(
             ReaderSpeechRequests.visible = binding
             if (ReaderSpeechRequests.interruptedBook == readerBook) binding.interruption(true)
             if (isActiveReaderTtsForCurrentBook() && !ttsState.sessionEndedByStop && !ttsState.sessionFinished) {
-                latestApplySync(SyncEvent.Adopt(ttsState.isPlaying || ttsState.isLoading))
+                val playback = ttsController.ttsState.value
+                latestApplySync(SyncEvent.Adopt(playback.isPlaying || playback.isLoading))
                 if (controlsVisible()) latestApplySync(SyncEvent.Open(latestVisiblePosition()))
             }
         }
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_START, Lifecycle.Event.ON_RESUME -> attach()
-                Lifecycle.Event.ON_STOP -> detach()
+                Lifecycle.Event.ON_RESUME -> attach()
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> detach()
                 else -> Unit
             }
         }

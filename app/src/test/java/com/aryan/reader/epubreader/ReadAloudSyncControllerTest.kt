@@ -105,6 +105,16 @@ class ReadAloudSyncControllerTest {
         assertEquals(SyncPhase.Playing, sync.state.phase)
     }
 
+    @Test fun disablingDuringInterruptedLoadReleasesTheOriginalTarget() {
+        val target = SpeechPosition.Passage(1, "/6/2", 12, true)
+        send(SyncEvent.Start(target))
+        send(SyncEvent.BeginTurn(origin))
+        val turn = sync.state.request
+        assertEquals(listOf(SyncAction.Load(target, turn + 1, true)), send(SyncEvent.Disable))
+        send(SyncEvent.Enable(active = true, playing = true))
+        assertTrue(send(SyncEvent.Settle(turn, next)).isEmpty())
+    }
+
     @Test fun disablingMidTurnReleasesOnlyAnUncancelledHold() {
         send(SyncEvent.Adopt(true))
         send(SyncEvent.BeginTurn(origin))
@@ -134,6 +144,14 @@ class ReadAloudSyncControllerTest {
         assertTrue(send(SyncEvent.Detach).isEmpty())
         assertFalse(sync.suppressPlayback)
         assertTrue(send(SyncEvent.Close(next)).isEmpty())
+    }
+
+    @Test fun delayedChapterCompletionCannotStartAnotherChapterAfterPause() {
+        val completion = com.aryan.reader.tts.TtsPlaybackManager.TtsState(
+            completionCount = 1, completionRequest = ReaderSpeechRequests.current()
+        )
+        ReaderSpeechRequests.invalidate()
+        assertNull(completion.completionRequest?.takeIf(ReaderSpeechRequests::valid))
     }
 
     @Test fun stopInvalidatesExtractionEvenIfAnotherReadStartsBeforeItReturns() {
