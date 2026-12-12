@@ -7,6 +7,8 @@
 // original spelling.
 package com.aryan.reader.epubreader
 
+import com.aryan.reader.tts.ReaderSpeechRequests
+
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -338,7 +340,6 @@ internal class EpubRenderState(
     val topVisibleChunkIndexState: MutableState<Int>,
     val ttsChapterIndexState: MutableState<Int?>,
     val ttsShouldStartOnChapterLoadState: MutableState<Boolean>,
-    val userStoppedTtsState: MutableState<Boolean>,
     val webViewRefForTtsState: MutableState<WebView?>,
 )
 
@@ -415,6 +416,7 @@ internal fun EpubRenderState.EpubReaderRenderSurfaces(
     paginatedJumpLocatorForPageFn: (Int, Locator?, Int?, Boolean) -> SharedReaderLocator?,
     recordEpubJumpFn: (SharedReaderLocator?, SharedReaderLocator?) -> Unit,
     bottomToolbarEmpty: Boolean,
+    onSelectionSpeechStart: () -> Long,
     onOverviewPageSelected: ((Int) -> Unit)?,
     turnReaderPage: suspend (Int) -> Unit,
     onSyncToChunk: ((String, Int, Int) -> Unit)?,
@@ -498,7 +500,6 @@ internal fun EpubRenderState.EpubReaderRenderSurfaces(
     var topVisibleChunkIndex by topVisibleChunkIndexState
     var ttsChapterIndex by ttsChapterIndexState
     var ttsShouldStartOnChapterLoad by ttsShouldStartOnChapterLoadState
-    var userStoppedTts by userStoppedTtsState
     var webViewRefForTts by webViewRefForTtsState
     fun clearPendingTtsRelocationState(reason: String) = clearPendingTtsRelocationStateFn(reason)
     fun detachVerticalReaderFromTts(reason: String) = detachVerticalReaderFromTtsFn(reason)
@@ -1124,10 +1125,11 @@ internal fun EpubRenderState.EpubReaderRenderSurfaces(
                                                         Timber.d("Auto-starting TTS for new chapter ($targetChapterIndex).")
                                                         logTtsChapterDiag("Auto-starting TTS extraction for chapter load")
                                                         hasRequestedExtractionForThisChapter = true
+                                                        val request = ReaderSpeechRequests.current()
                                                         scope.launch {
                                                             delay(200)
                                                             webViewRefForTts?.evaluateJavascript(
-                                                                "javascript:TtsBridgeHelper.extractAndRelayText();",
+                                                                "javascript:TtsBridgeHelper.extractAndRelayText('$request');",
                                                                 null
                                                             )
                                                         }
@@ -1556,7 +1558,8 @@ internal fun EpubRenderState.EpubReaderRenderSurfaces(
                                                 }
                                             },
                                             ttsScope = scope,
-                                            onTtsTextReady = { jsonString ->
+                                            onSelectionSpeechStart = onSelectionSpeechStart,
+                                            onTtsTextReady = { jsonString, request ->
                                                 scope.launch {
                                                     val token = viewModel.getAuthToken()
                                                     Timber.tag("TTS_LIST_DIAG").d("Vertical: Processing received JSON. Length: ${jsonString.length}")
@@ -1601,6 +1604,7 @@ internal fun EpubRenderState.EpubReaderRenderSurfaces(
                                                             "chunkCount=${ttsChunks.size} visibleChapter=$currentChapterIndex"
                                                     )
 
+                                                    if (!ReaderSpeechRequests.valid(request) || !isCurrentRenderedChapter()) return@launch
                                                     if (ttsChunks.isNotEmpty()) {
                                                         logTtsChapterDiag("Vertical TTS extraction produced ${ttsChunks.size} chunks for chapter $targetChapterIndex")
                                                         // BYOK TTS never spends credits, so it bypasses the balance gate.
@@ -1611,7 +1615,7 @@ internal fun EpubRenderState.EpubReaderRenderSurfaces(
                                                         }
 
                                                         ttsShouldStartOnChapterLoad = false
-                                                        userStoppedTts = false
+
 
                                                         val chapterTitle = chapters.getOrNull(targetChapterIndex)?.title
                                                         val coverUriString = coverImagePath?.let {
@@ -1630,7 +1634,9 @@ internal fun EpubRenderState.EpubReaderRenderSurfaces(
                                                         }
                                                         val startChunkIndex = nativeStartChunkIndex ?: 0
 
+                                                        if (!ReaderSpeechRequests.valid(request) || !isCurrentRenderedChapter()) return@launch
                                                         ttsController.start(
+                                                            readerRequest = request,
                                                             chunks = sessionChunks.withTtsReplacements(ttsReplacementPreferences, bookId),
                                                             bookTitle = epubBook.title,
                                                             chapterTitle = chapterTitle,

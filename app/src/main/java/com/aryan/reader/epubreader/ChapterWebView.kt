@@ -20,6 +20,8 @@
 // ChapterWebView.kt
 package com.aryan.reader.epubreader
 
+import com.aryan.reader.tts.ReaderSpeechRequests
+
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -599,19 +601,20 @@ class AutoScrollJsBridge(
 @Suppress("unused")
 class TtsJsBridge(
     private val scope: CoroutineScope,
-    private val ttsStructuredTextHandler: suspend (String) -> Unit
+    private val ttsStructuredTextHandler: suspend (String, Long) -> Unit
 ) {
     @JavascriptInterface
-    fun onStructuredTextExtracted(json: String) {
+    fun onStructuredTextExtracted(json: String, request: String) {
+        val id = request.toLongOrNull()?.takeIf(ReaderSpeechRequests::valid) ?: return
         Timber.tag("TTS_CHAPTER_CHANGE_DIAG").d("JS Bridge received JSON. Length: ${json.length}")
         if (json.isNotBlank() && json != "[]") {
             scope.launch(kotlinx.coroutines.Dispatchers.Default) {
-                ttsStructuredTextHandler(json)
+                ttsStructuredTextHandler(json, id)
             }
         } else {
             Timber.tag("TTS_CHAPTER_CHANGE_DIAG").w("JS Bridge received empty or blank JSON. This may trigger a chapter skip.")
             scope.launch(kotlinx.coroutines.Dispatchers.Default) {
-                ttsStructuredTextHandler("[]")
+                ttsStructuredTextHandler("[]", id)
             }
         }
     }
@@ -938,7 +941,8 @@ fun ChapterWebView(
     initialImageSource: String? = null,
     initialImageOriginalSource: String? = null,
     initialImageOrdinal: Int = 0,
-    onTtsTextReady: suspend (String) -> Unit,
+    onTtsTextReady: suspend (String, Long) -> Unit,
+    onSelectionSpeechStart: () -> Long,
     isProUser: Boolean,
     isOss: Boolean = false,
     onShowDictionaryUpsellDialog: () -> Unit,
@@ -1989,7 +1993,7 @@ fun ChapterWebView(
                                 onHighlight = null,
                                 onTts = {
                                     localWebViewRef?.evaluateJavascript(
-                                        "javascript:window.TtsBridgeHelper.extractAndRelayTextFromSelection();",
+                                        "javascript:window.TtsBridgeHelper.extractAndRelayTextFromSelection('${onSelectionSpeechStart()}');",
                                         null
                                     )
                                     state.finishActionModeCallback()

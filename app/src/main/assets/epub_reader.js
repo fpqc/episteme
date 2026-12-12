@@ -3030,7 +3030,7 @@
     };
 
     window.TtsBridgeHelper = {
-        extractAndRelayText: function () {
+        extractAndRelayText: function (request) {
             const traceId = Date.now();
             console.log("TTS_CHAPTER_CHANGE_DIAG: [" + traceId + "] extractAndRelayText invoked.");
             try {
@@ -3039,26 +3039,26 @@
                 console.log("TTS_CHAPTER_CHANGE_DIAG: [" + traceId + "] Relay text JSON length: " + len);
 
                 if (typeof TtsBridge !== "undefined" && TtsBridge.onStructuredTextExtracted) {
-                    TtsBridge.onStructuredTextExtracted(structuredTextJson);
+                    TtsBridge.onStructuredTextExtracted(structuredTextJson, request);
                 } else {
                     console.log("TTS_CHAPTER_CHANGE_DIAG: [" + traceId + "] Bridge missing!");
                 }
             } catch (e) {
                 console.log("TTS_CHAPTER_CHANGE_DIAG: [" + traceId + "] Error: " + e.message);
                 if (typeof TtsBridge !== "undefined" && TtsBridge.onStructuredTextExtracted) {
-                    TtsBridge.onStructuredTextExtracted("[]");
+                    TtsBridge.onStructuredTextExtracted("[]", request);
                 }
             }
         },
-        extractAndRelayTextFromSelection: function() {
+        extractAndRelayTextFromSelection: function(request) {
             try {
                 const structuredTextJson = window.extractTextWithCfiFromSelection();
                 if (typeof TtsBridge !== "undefined" && TtsBridge.onStructuredTextExtracted) {
-                    TtsBridge.onStructuredTextExtracted(structuredTextJson);
+                    TtsBridge.onStructuredTextExtracted(structuredTextJson, request);
                 }
             } catch (e) {
                 if (typeof TtsBridge !== "undefined" && TtsBridge.onStructuredTextExtracted) {
-                    TtsBridge.onStructuredTextExtracted("[]");
+                    TtsBridge.onStructuredTextExtracted("[]", request);
                 }
             }
         }

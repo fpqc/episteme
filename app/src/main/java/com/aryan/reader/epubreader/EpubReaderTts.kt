@@ -19,6 +19,8 @@
  */
 package com.aryan.reader.epubreader
 
+import com.aryan.reader.tts.ReaderSpeechRequests
+
 import android.content.Context
 import android.net.Uri
 import android.os.Build
@@ -77,12 +79,13 @@ fun updateAutoScrollJs(webView: WebView?, playing: Boolean, speed: Float) {
 fun initiateTtsPlayback(
     renderMode: RenderMode,
     webView: WebView?,
+    request: Long,
     onPaginatedStart: () -> Unit
 ) {
     when (renderMode) {
         RenderMode.VERTICAL_SCROLL -> {
             Timber.d("Vertical: requesting text extraction via JS.")
-            webView?.evaluateJavascript("javascript:TtsBridgeHelper.extractAndRelayText();", null)
+            webView?.evaluateJavascript("javascript:TtsBridgeHelper.extractAndRelayText('$request');", null)
         }
         RenderMode.PAGINATED -> {
             onPaginatedStart()
@@ -109,7 +112,6 @@ fun TtsSessionObserver(
     onTtsChapterIndexChange: (Int?) -> Unit,
     onNavigateToChapter: (Int) -> Unit,
     onToggleTtsStartOnLoad: (Boolean) -> Unit,
-    userStoppedTts: Boolean,
     scope: CoroutineScope,
     currentTtsMode: TtsMode,
     getAuthToken: suspend () -> String?,
@@ -124,7 +126,6 @@ fun TtsSessionObserver(
     val loadedChunkCountState = rememberUpdatedState(loadedChunkCount)
     val totalChunksInChapterState = rememberUpdatedState(totalChunksInChapter)
     val ttsChapterIndexState = rememberUpdatedState(ttsChapterIndex)
-    val userStoppedTtsState = rememberUpdatedState(userStoppedTts)
     val chaptersState = rememberUpdatedState(chapters)
     val webViewRefState = rememberUpdatedState(webViewRef)
     val paginatorState = rememberUpdatedState(paginator)
@@ -152,7 +153,8 @@ fun TtsSessionObserver(
                 val isPlaying = currentState.isPlaying
                 val sessionFinished = currentState.sessionFinished
                 val sessionEndedByStop = currentState.sessionEndedByStop
-                val isReaderSource = currentState.playbackSource == "READER"
+                val isReaderSource = currentState.playbackSource == "READER" &&
+                    (currentState.bookId == null || currentState.bookId == ttsReplacementBookIdState.value)
                 val completionCount = currentState.completionCount
 
                 // A fresh (non-continued) session restarts the count; follow it down so the
@@ -210,7 +212,7 @@ fun TtsSessionObserver(
                             )
                         }
                     } else if (wasPlaying && !isPlaying && !sessionFinished) {
-                        if (userStoppedTtsState.value || sessionEndedByStop) {
+                        if (sessionEndedByStop) {
                             Timber.tag("TTS_CHAPTER_CHANGE_DIAG").d("TTS stopped by user/stop command.")
                             onTtsChapterIndexChangeState.value(null)
                         }
@@ -369,6 +371,7 @@ private fun handleVerticalAutoAdvance(
     ttsReplacementPreferences: ReaderTtsReplacementPreferences,
     ttsReplacementBookId: String?
 ) {
+    val request = ReaderSpeechRequests.current()
     val completedChapter = currentTtsChapterIndex ?: return
 
     scope.launch {
@@ -390,7 +393,9 @@ private fun handleVerticalAutoAdvance(
 
                 if (startChunkIndex != null) {
                     val token = getAuthToken()
+                    if (!ReaderSpeechRequests.valid(request)) return@launch
                     ttsController.start(
+                        readerRequest = request,
                         chunks = nativeChunks.withTtsReplacements(ttsReplacementPreferences, ttsReplacementBookId),
                         bookTitle = epubBookTitle,
                         chapterTitle = chapters.getOrNull(completedChapter)?.title,
@@ -417,7 +422,9 @@ private fun handleVerticalAutoAdvance(
         // what made read-aloud stop at chapter boundaries.
         var attempt = 0
         while (true) {
+            if (!ReaderSpeechRequests.valid(request)) return@launch
             val startedChapter = startNextVerticalTtsChapter(
+                request = request,
                 fromChapterIndex = completedChapter,
                 chapters = chapters,
                 currentTtsMode = currentTtsMode,
@@ -460,6 +467,7 @@ private fun handleVerticalAutoAdvance(
 /** Starts the first chapter after [fromChapterIndex] that has text. Null when none did. */
 @OptIn(UnstableApi::class)
 private suspend fun startNextVerticalTtsChapter(
+    request: Long,
     fromChapterIndex: Int,
     chapters: List<EpubChapter>,
     currentTtsMode: TtsMode,
@@ -484,7 +492,9 @@ private suspend fun startNextVerticalTtsChapter(
 
             onUpdateTtsChapter(nextIdx)
 
+            if (!ReaderSpeechRequests.valid(request)) return null
             ttsController.start(
+                readerRequest = request,
                 chunks = nativeChunks.withTtsReplacements(ttsReplacementPreferences, ttsReplacementBookId),
                 bookTitle = epubBookTitle,
                 chapterTitle = chapters.getOrNull(nextIdx)?.title,
@@ -529,6 +539,7 @@ private fun handlePaginatedAutoAdvance(
     isTwoPageSpread: Boolean = false,
     totalBookPageCount: Int = 0
 ) {
+    val request = ReaderSpeechRequests.current()
     val completedChapter = currentTtsChapterIndex ?: run {
         onUpdateTtsChapter(null)
         return
@@ -551,7 +562,9 @@ private fun handlePaginatedAutoAdvance(
         // "read-aloud stops when it changes chapter".
         var attempt = 0
         while (true) {
+            if (!ReaderSpeechRequests.valid(request)) return@launch
             val startedChapter = startNextPaginatedTtsChapter(
+                request = request,
                 ttsController = ttsController,
                 bookPaginator = bookPaginator,
                 pagerState = pagerState,
@@ -596,6 +609,7 @@ private fun handlePaginatedAutoAdvance(
 /** Starts the first chapter after [fromChapterIndex] that has chunks. Null when none did. */
 @OptIn(UnstableApi::class)
 private suspend fun startNextPaginatedTtsChapter(
+    request: Long,
     ttsController: TtsController,
     bookPaginator: BookPaginator,
     pagerState: PagerState,
@@ -622,7 +636,7 @@ private suspend fun startNextPaginatedTtsChapter(
         }
         if (targetPagerPage != null && pagerState.currentPage != targetPagerPage) {
             // Fire-and-forget scroll without frame blocking.
-            scope.launch { pagerState.scrollToPage(targetPagerPage) }
+            scope.launch { if (ReaderSpeechRequests.valid(request)) pagerState.scrollToPage(targetPagerPage) }
         }
 
         val nextChapterChunks = bookPaginator.getTtsChunksForChapter(chapterToTry)
@@ -635,7 +649,9 @@ private suspend fun startNextPaginatedTtsChapter(
             val coverUriString = coverImagePath?.let { Uri.fromFile(File(it)).toString() }
             val token = getAuthToken()
 
+            if (!ReaderSpeechRequests.valid(request)) return null
             ttsController.start(
+                readerRequest = request,
                 chunks = nextChapterChunks.withTtsReplacements(ttsReplacementPreferences, ttsReplacementBookId),
                 bookTitle = epubBookTitle,
                 chapterTitle = chapterTitle,
