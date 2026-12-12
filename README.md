@@ -4,11 +4,17 @@
   <img src="docs/doxa-concept.png" alt="Doxa concept sheet with the open-book delta emblem and Doxa-tan reading in a library."/>
 </div>
 
+## Doxa? What's that?
+A multiplatform configurable reading software for people who can read but sometimes like to use TTS on the treadmill or the can.
+
+## A Fork? How bold.
 [Aryan Raj](https://github.com/Aryan-Raj3112) created [Episteme Reader](https://github.com/Aryan-Raj3112/episteme), the app Doxa is built on. The reading engine, library, and most of the features below are his and the upstream contributors’ work.
 
-We sent Aryan some patches and pull requests. He passed on them. Naturally, we gave our page-turn animation its own librarian. Doxa is where we keep those experiments, and we hope Doxa-tan gets a laugh out of the person who made all of this possible.
+We sent upstream some patches and pull requests but were gutted to find out that it is currently not accepting pull requests or code contributions. Ergo, we have made this downstream fork to integrate our fixes, improvements, and crucially, our opinions.  We aim to continue to maintain compatibility with upstream and will backport important features and fixes to the upstream reader as feature branches of this repo in the hope that Aryan will one day open up contributions.
 
-## Doxa in motion
+The name Doxa refers to the opinions and beliefs of the unsophisticated masses dismissed by Plato. He liked Episteme, that is to say, true knowledge, a lot better. Frankly though, we think Plato was useless and don't care about his terrible books.
+
+## Doxa in motion - What Nintendon't?
 
 Both demos were recorded in the Android reader on a Pixel 11 Pro XL using *Notes from the Bindery*, a short EPUB written for the recordings.
 
@@ -17,9 +23,11 @@ Both demos were recorded in the Android reader on a Pixel 11 Pro XL using *Notes
 | [![Page overview with neighboring previews](docs/demos/page-overview.gif)](docs/demos/page-overview.webm?raw=1) | [![A page curling under the reader’s finger](docs/demos/play-books-page-turn.gif)](docs/demos/play-books-page-turn.webm?raw=1) |
 | Tap the middle of the page, swipe through the previews, then tap a preview to read there. [Watch the overview (WebM)](docs/demos/page-overview.webm?raw=1) | Choose **Play Books Style** in **Visual Options → Page turn style**, then drag from the side to roll the page over. [Watch the page turn (WebM)](docs/demos/play-books-page-turn.webm?raw=1) |
 
+## Like what you hear? It can match what you see!
+
 Doxa also adds Read Aloud Sync. Turn it on to resume speech at the first visible words after a manual page turn.
 
-## Core Features
+## Core Features from upstream
 
 * **Formats:** PDF, EPUB, MOBI/AZW3, FB2, DOCX, ODT/FODT, TXT, Markdown, HTML, and comic archives.
 * **Reading modes:** Paginated reading, vertical scroll, PDF multi-tab reading, PDF reflow, auto-scroll, and musician mode.
@@ -27,6 +35,8 @@ Doxa also adds Read Aloud Sync. Turn it on to resume speech at the first visible
 * **Customization:** App themes, reader themes, custom local fonts, typography controls, spacing, margins, and layout tuning.
 * **Library tools:** Local folder sync, library organization, bookmarks, progress tracking, and file management.
 * **Accessibility:** System text-to-speech, app language selection, and reader settings that adapt to different reading preferences.
+
+## Major Feature additions
 
 ## Building from Source
 
