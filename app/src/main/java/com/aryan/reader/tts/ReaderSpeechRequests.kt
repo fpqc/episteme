@@ -31,6 +31,14 @@ internal object ReaderSpeechRequests {
 
     var interruptedBook: String? = null
     var visible: VisibleReader? = null
+    fun sessionStarting(bookId: String?, source: String?, tagged: Boolean) {
+        val bound = visible ?: return
+        if (source == "READER" && bound.bookId == bookId) return
+        // A tagged start already replaced the old operation when the reader issued it.
+        if (!tagged) invalidate()
+        bound.stop()
+    }
+
     fun reader(bookId: String?, source: String?) =
         visible?.takeIf { source == "READER" && it.bookId == bookId }
 }

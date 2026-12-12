@@ -1604,6 +1604,7 @@ class TtsPlaybackManager(
             Timber.tag(TTS_NOTIFICATION_DIAG_TAG).w("handleStartTts aborted because chunks is empty.")
             return
         }
+        ReaderSpeechRequests.sessionStarting(bookId, playbackSource, args.containsKey(KEY_READER_REQUEST))
         MediaButtonRouting.recordPlaybackService(appContext, TtsService::class.java.name)
 
         // --- YOUR SNIPPET START ---
