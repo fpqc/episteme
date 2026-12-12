@@ -2356,24 +2356,45 @@
         const bottom = top + (window.visualViewport?.height || window.innerHeight);
         let first = -1;
         let bestTop = Infinity;
+        function consider(block, index, hint) {
+            const range = readerTtsRangeForText(block, chunks[index][2], hint);
+            if (!range) return false;
+            for (const rect of range.getClientRects()) {
+                if (!rect.width || !rect.height || rect.bottom <= top || rect.top >= bottom ||
+                    rect.right <= 0 || rect.left >= window.innerWidth) continue;
+                if (x != null) {
+                    if (rect.left <= x && x < rect.right && rect.top <= y && y < rect.bottom) return true;
+                } else if (rect.top < bestTop) {
+                    first = index;
+                    bestTop = rect.top;
+                }
+            }
+            return false;
+        }
         for (let i = 0; i < chunks.length; i++) {
-            const [cfi, offset, text] = chunks[i];
+            const [cfi, offset] = chunks[i];
             const location = window.getNodeAndOffsetFromCfi(cfi);
             if (!location || !location.node) continue;
             const block = getTtsHighlightBlock(location.node);
             const bounds = block.getBoundingClientRect();
             if (bounds.bottom <= top || bounds.top >= bottom || bounds.top > bestTop) continue;
             const hint = readerTtsRawOffsetForPosition(block, location.node, offset);
-            const range = readerTtsRangeForText(block, text, hint < 0 ? offset : hint);
-            if (!range) continue;
-            for (const rect of range.getClientRects()) {
-                if (!rect.width || !rect.height || rect.bottom <= top || rect.top >= bottom ||
-                    rect.right <= 0 || rect.left >= window.innerWidth) continue;
-                if (x != null) {
-                    if (rect.left <= x && x < rect.right && rect.top <= y && y < rect.bottom) return i;
-                } else if (rect.top < bestTop) {
-                    first = i;
-                    bestTop = rect.top;
+            if (consider(block, i, hint < 0 ? offset : hint)) return i;
+        }
+        if (first >= 0 || x != null) return first;
+
+        // Virtualized HTML can omit a wrapper that is present in the paginator's CFIs.
+        // Recover the whole spoken chunk from the first intersecting DOM text range.
+        const needles = chunks.map(chunk => chunk[2].replace(/\s+/g, ''));
+        for (const block of document.querySelectorAll(TTS_HIGHLIGHT_BLOCK_SELECTOR)) {
+            const bounds = block.getBoundingClientRect();
+            if (bounds.bottom <= top || bounds.top >= bottom || bounds.top > bestTop) continue;
+            const rendered = block.textContent.replace(/\s+/g, '');
+            const hasQuotes = block.querySelector('q') != null;
+            for (let i = 0; i < chunks.length; i++) {
+                const needle = needles[i];
+                if (rendered.includes(needle) || (hasQuotes && rendered.includes(needle.replace(/(?:open|close)-quote/g, '')))) {
+                    consider(block, i, chunks[i][1]);
                 }
             }
         }

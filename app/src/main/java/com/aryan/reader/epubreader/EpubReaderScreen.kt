@@ -2456,7 +2456,10 @@ fun EpubReaderHost(
         paginator = paginator,
         pagerState = paginatedPagerState,
         ttsChapterIndex = ttsChapterIndex,
-        onTtsChapterIndexChange = { newIndex -> ttsChapterIndex = newIndex },
+        onTtsChapterIndexChange = { newIndex ->
+            ttsChapterIndex = newIndex
+            if (newIndex == null) applySync(SyncEvent.Stop)
+        },
         onNavigateToChapter = { nextIndex ->
             Timber.tag(TAG_LINK_NAV)
                 .d("[CHAPTER-NAV] source=TTS_CHAPTER_CHANGE, from=$currentChapterIndex, to=$nextIndex")
@@ -4607,7 +4610,7 @@ fun EpubReaderHost(
         try {
             view.setSpeechSync(descriptors) { index, held ->
                 val chunk = chunks.getOrNull(index)
-                if (chunk != null && !showBars && (held || webSyncPlaying)) {
+                if (chunk != null && (held || (!controlsVisible() && webSyncPlaying))) {
                     val request = ++generation
                     startTtsFromSelectionPaginated(
                         chunk.sourceCfi, chunk.startOffsetInSource, chapter, wholeChunk = true,
@@ -4803,7 +4806,7 @@ fun EpubReaderHost(
             } else null,
             turnReaderPage = turnReaderPage,
             onSyncToChunk = if (syncSpeechOnTurn && isTtsSessionActive && isActiveReaderTtsForCurrentBook()) {
-                { cfi, offset, chapter -> if (!showBars) startTtsFromSelectionPaginated(cfi, offset, chapter, wholeChunk = true) }
+                { cfi, offset, chapter -> startTtsFromSelectionPaginated(cfi, offset, chapter, wholeChunk = true) }
             } else null,
             startTtsFromSelectionPaginatedFn = { cfi, offset, chapter -> startTtsFromSelectionPaginated(cfi, offset, chapter) },
             onSearchLookupFn = { p0 -> onSearchLookup(p0) },
