@@ -1945,6 +1945,16 @@ fun EpubReaderHost(
     // reader to confirm stopping it was one tap too many, and the listen bar's stop button is the
     // visible way out. The chrome renders this same state as unavailable, so the press is never a
     // surprise.
+    var syncSpeechOnTurn by remember(context, bookId) { mutableStateOf(loadReadAloudSync(context)) }
+
+    fun enterSyncedReading() {
+        if (syncSpeechOnTurn) {
+            showBars = false
+            navigation.showFormatAdjustmentBars = false
+            searchState.isSearchActive = false
+        }
+    }
+
     suspend fun startPaginatedSpeech(destinationPage: Int? = null, startPaused: Boolean = false) {
         val token = viewModel.getAuthToken()
         val bookPaginator = paginator as? BookPaginator ?: return
@@ -2012,7 +2022,7 @@ fun EpubReaderHost(
                 val coverUriString = coverImagePath?.let { Uri.fromFile(File(it)).toString() }
                 ttsChapterIndex = chapterIndex
                 ttsController.start(
-                    startPaused = startPaused,
+                    startPaused = startPaused || (syncSpeechOnTurn && showBars),
                     chunks = allTtsChunks.withInitialChunkOverride(startChunkIndex, firstChunkOnPage)
                         .withTtsReplacements(ttsReplacementPreferences, bookId),
                     bookTitle = epubBook.title,
@@ -2042,6 +2052,7 @@ fun EpubReaderHost(
             isAutoScrollModeActive = false
             isAutoScrollPlaying = false
         }
+        enterSyncedReading()
         Timber.d("TTS button clicked: Starting TTS")
         userStoppedTts = false
 
@@ -2054,7 +2065,6 @@ fun EpubReaderHost(
         )
     }
 
-    var syncSpeechOnTurn by remember(context, bookId) { mutableStateOf(loadReadAloudSync(context)) }
     var speechTurnOrigin by remember(bookId, paginatedPagerState) { mutableStateOf<Int?>(null) }
     var speechTurnJob by remember(bookId, paginatedPagerState) { mutableStateOf<Job?>(null) }
     var speechTurnSequence by remember { mutableIntStateOf(0) }
@@ -2062,16 +2072,20 @@ fun EpubReaderHost(
     var overviewOrigin by remember(bookId) { mutableStateOf<Int?>(null) }
     var resumeOnOverviewSelection by remember(bookId) { mutableStateOf(false) }
     LaunchedEffect(pageOverviewOpen) {
-        if (pageOverviewOpen) {
-            overviewOrigin = paginatedPagerState.currentPage
-            resumeOnOverviewSelection = ttsState.isPlaying || ttsState.isLoading || speechTurnOrigin != null
-            if (syncSpeechOnTurn && isActiveReaderTtsForCurrentBook()) {
-                speechTurnJob?.cancel()
-                speechTurnSequence++
-                speechTurnOrigin = null
-                if (ttsState.isPlaying || ttsState.isLoading) ttsController.pause()
-            }
-        } else overviewOrigin = null
+        overviewOrigin = if (pageOverviewOpen) paginatedPagerState.currentPage else null
+        resumeOnOverviewSelection = pageOverviewOpen && syncSpeechOnTurn && isActiveReaderTtsForCurrentBook() &&
+            (ttsState.isPlaying || ttsState.isLoading || speechTurnOrigin != null)
+    }
+
+    // Keep the reader controls paused even if a media command or a pending load starts speech.
+    val syncControlsVisible = syncSpeechOnTurn && showBars && isActiveReaderTtsForCurrentBook()
+    LaunchedEffect(syncControlsVisible, ttsState.isPlaying, ttsState.isLoading) {
+        if (syncControlsVisible) {
+            speechTurnJob?.cancel()
+            speechTurnSequence++
+            speechTurnOrigin = null
+            if (ttsState.isPlaying || ttsState.isLoading) ttsController.pause()
+        }
     }
 
     fun beginSpeechTurn(): Int {
@@ -2094,7 +2108,7 @@ fun EpubReaderHost(
                 // DragInteraction.Stop can precede the pager's settling fling.
                 androidx.compose.runtime.withFrameNanos { }
                 snapshotFlow { paginatedPagerState.isScrollInProgress }.first { !it }
-                if (userStoppedTts || !isActiveReaderTtsForCurrentBook() ||
+                if (showBars || userStoppedTts || !isActiveReaderTtsForCurrentBook() ||
                     ttsState.sessionFinished || ttsState.sessionEndedByStop || listenUi.readAloudBlocked
                 ) return@launch
                 val landed = paginatedPagerState.settledPage
@@ -4513,8 +4527,10 @@ fun EpubReaderHost(
             },
             if (enabled) Toast.LENGTH_LONG else Toast.LENGTH_SHORT
         ).show()
-        if (enabled) queuePendingTtsLocate(TTS_LOCATE_REASON_OVERLAY)
-        else if (speechTurnOrigin != null) {
+        if (enabled) {
+            if (isActiveReaderTtsForCurrentBook() && (ttsState.isPlaying || ttsState.isLoading)) enterSyncedReading()
+            queuePendingTtsLocate(TTS_LOCATE_REASON_OVERLAY)
+        } else if (speechTurnOrigin != null) {
             speechTurnSequence++
             speechTurnJob?.cancel()
             speechTurnOrigin = null
@@ -6500,8 +6516,12 @@ fun EpubReaderHost(
                         syncEnabled = syncSpeechOnTurn,
                         onSyncChange = changePageSync,
                         onTogglePlayback = {
-                            resumeOnOverviewSelection = !ttsState.isPlaying
-                            if (ttsState.isPlaying) ttsController.pause() else ttsController.resume()
+                            if (ttsState.isPlaying) {
+                                ttsController.pause()
+                            } else {
+                                enterSyncedReading()
+                                ttsController.resume()
+                            }
                         },
                         onLocateCurrentChunk = {
                             logTtsChapterDiag("Locate current chunk requested from TTS overlay")
