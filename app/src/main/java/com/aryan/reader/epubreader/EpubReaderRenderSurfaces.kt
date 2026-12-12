@@ -623,7 +623,7 @@ internal fun EpubRenderState.EpubReaderRenderSurfaces(
                                 }
                                 NativeVerticalReaderScreen(
                                     onSyncToChunk = onSyncToChunk,
-                                    syncScrollWhilePlaying = onSyncToChunk != null && ttsState.isPlaying,
+                                    syncScrollWhilePlaying = onSyncToChunk != null && !showBars && ttsState.isPlaying,
                                     book = epubBook,
                                     bookId = readerCacheBookId,
                                     isDarkTheme = isDarkTheme,

@@ -616,7 +616,7 @@ class TtsPlaybackManager(
         )
         val availableSessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
             .add(START_TTS_COMMAND)
-            .add(READER_SYNC_TRANSPORT)
+            .apply { if (controller.uid == android.os.Process.myUid()) add(READER_SYNC_TRANSPORT) }
             .add(STOP_TTS_COMMAND)
             .add(CHANGE_SPEAKER_COMMAND)
             .add(CHANGE_TTS_MODE_COMMAND)
@@ -881,6 +881,12 @@ class TtsPlaybackManager(
 
     private var readerLoadRequest: Long? = null
 
+    private fun notifyReaderReady() {
+        val request = readerLoadRequest ?: return
+        readerLoadRequest = null
+        visibleReader()?.ready(request)
+    }
+
     private fun visibleReader() = ReaderSpeechRequests.reader(bookId, _ttsState.value.playbackSource)
     fun readerSuppressesPlayback() = visibleReader()?.suppressPlayback == true
     fun readerConsumesPlay() = visibleReader()?.externalPlay() == true
@@ -1036,9 +1042,10 @@ class TtsPlaybackManager(
                             "targetChunk=$targetIndex playlistIndex=$playlistIndex resume=$shouldResumePlayback"
                         )
                         player.seekTo(playlistIndex, 0L)
-                        player.playWhenReady = shouldResumePlayback
-                        if (shouldResumePlayback) player.play()
-                        _ttsState.update { it.copy(isLoading = false, isPlaying = shouldResumePlayback) }
+                        val play = shouldResumePlayback && !readerSuppressesPlayback()
+                        player.playWhenReady = play
+                        if (play) player.play()
+                        _ttsState.update { it.copy(isLoading = false, isPlaying = play) }
                         prefetchNextChunkAudio(targetIndex)
                     } else {
                         logChunkNavWarnMain(
@@ -1085,7 +1092,7 @@ class TtsPlaybackManager(
             wordTrackingJob?.cancel()
             player.seekTo(targetPlaylistIndex, 0L)
             prefetchNextChunkAudio(targetIndex)
-            player.playWhenReady = shouldResumePlayback
+            player.playWhenReady = shouldResumePlayback && !readerSuppressesPlayback()
             logChunkNavMain(
                 "skip-reuse-after-seek",
                 "direction=$direction targetChunk=$targetIndex targetPlaylistIndex=$targetPlaylistIndex resume=$shouldResumePlayback"
@@ -1376,6 +1383,7 @@ class TtsPlaybackManager(
         scope.launch(Dispatchers.Main) {
             if (!isPlaybackGenerationActive(utterance.generation) || currentTtsMode != TtsMode.BASE) return@launch
             publishLocalChunkState(utterance.chunkIndex, isLoading = false, isPlaying = true)
+            notifyReaderReady()
             updateLocalMediaItem(utterance.chunkIndex)
         }
     }
@@ -1670,6 +1678,7 @@ class TtsPlaybackManager(
             // this session is not replayed; a fresh session starts a new count so a finished
             // session from another book can never advance this one.
             completionCount = if (continueSession) previousState.completionCount else 0L,
+            completionRequest = if (continueSession) previousState.completionRequest else null,
             // New listen keeps its own spend line; chapter continuations accrue.
             cloudSessionSpendMicros = if (continueSession) previousState.cloudSessionSpendMicros else 0L
         )
@@ -1695,12 +1704,12 @@ class TtsPlaybackManager(
                 localResumeOffset = 0
                 localLatestRangeOffset = 0
                 publishLocalChunkState(resolvedStartChunkIndex, isLoading = false, isPlaying = false)
+                notifyReaderReady()
             } else startLocalChunk(resolvedStartChunkIndex, 0, startGeneration)
-            readerLoadRequest?.let { visibleReader()?.ready(it) }
             return
         }
         preparationJob = scope.launch {
-            prepareAndPlayFirstChunk(startAtIndex = resolvedStartChunkIndex, playWhenReady = !startPaused)
+            prepareAndPlayFirstChunk(startAtIndex = resolvedStartChunkIndex, playWhenReady = !startPaused, readerRequest = readerLoadRequest)
         }
     }
 
@@ -1944,7 +1953,8 @@ class TtsPlaybackManager(
         playWhenReady: Boolean = true,
         startAtPosition: Long = 0L,
         prefetchAfterPrepare: Boolean = true,
-        retriedAfterRateLimit: Boolean = false
+        retriedAfterRateLimit: Boolean = false,
+        readerRequest: Long? = null
     ) {
         val generation = currentPlaybackGeneration()
         val firstChunk = textChunks.getOrNull(startAtIndex)
@@ -2014,7 +2024,7 @@ class TtsPlaybackManager(
                 _ttsState.update { it.copy(isLoading = true, errorMessage = ttsAudioData.error) }
                 delay(spendGuard.second.coerceIn(1, 120) * 1000L)
                 if (isPlaybackGenerationActive(generation)) {
-                    prepareAndPlayFirstChunk(startAtIndex, playWhenReady, startAtPosition, prefetchAfterPrepare, retriedAfterRateLimit = true)
+                    prepareAndPlayFirstChunk(startAtIndex, playWhenReady, startAtPosition, prefetchAfterPrepare, retriedAfterRateLimit = true, readerRequest = readerRequest)
                 }
                 return
             }
@@ -2071,9 +2081,9 @@ class TtsPlaybackManager(
                     player.seekTo(startAtPosition)
                 }
                 val shouldPlay = playWhenReady && !readerSuppressesPlayback() &&
-                    readerLoadRequest?.let(ReaderSpeechRequests::valid) != false
+                    readerRequest?.let(ReaderSpeechRequests::valid) != false
                 player.playWhenReady = shouldPlay
-                readerLoadRequest?.let { visibleReader()?.ready(it) }
+                notifyReaderReady()
                 val prepareElapsedMs = System.currentTimeMillis() - prepStartTime
                 Timber.tag("TTS_CLOUD_DIAG").i("ExoPlayer setMediaItem & prepare called in ${prepareElapsedMs}ms")
                 if (currentTtsMode == TtsMode.BASE) {
@@ -2742,7 +2752,7 @@ class TtsPlaybackManager(
                                         "currentChunk=$currentChunkIndex targetChunk=$targetIndex generation=$generation"
                                     )
                                     if (seekToChunkMediaItem(targetIndex)) {
-                                        player.play()
+                                        if (!readerSuppressesPlayback()) player.play()
                                     }
                                 } else if (wasLoading && isImmediateNextChunk) {
                                     logChunkNavMain(
@@ -2866,7 +2876,7 @@ class TtsPlaybackManager(
                                             "stream-finished-advanced",
                                             "finishedChunk=$finishedChunkIndex"
                                         )
-                                        player.play()
+                                        if (!readerSuppressesPlayback()) player.play()
                                     } else if (resolveTtsChunkSkipTarget(finishedChunkIndex, textChunks.size, direction = 1) != null) {
                                         logChunkNavMain(
                                             "stream-finished-next-missing-prefetch",
