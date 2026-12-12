@@ -30,11 +30,11 @@ Doxa also adds Read Aloud Sync. Turn it on to resume speech at the first visible
 
 ## Building from Source
 
-Clone the fork and check out its release branch.
+The fork now lives at [fpqc/doxa](https://github.com/fpqc/doxa). Cloning it checks out `Doxa`, the default branch.
 
 ```bash
-git clone --branch Doxa https://github.com/fpqc/episteme.git
-cd episteme
+git clone https://github.com/fpqc/doxa.git
+cd doxa
 ```
 
 ### Android release

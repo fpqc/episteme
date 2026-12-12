@@ -9206,7 +9206,7 @@ private fun ReaderIosApp(
                         IosUtilityScreen.FEEDBACK -> IosUtilityPage(title = readerString("feedback_title", "Feedback"), onBack = { utilityScreen = null }) {
                             SharedHelpFeedbackScreen(
                                 onOpenGitHubIssues = {
-                                    openSharedMobileExternalUrl("https://github.com/fpqc/episteme/issues")
+                                    openSharedMobileExternalUrl("https://github.com/fpqc/doxa/issues")
                                 },
                                 onEmailSupport = {
                                     openSharedMobileExternalUrl("mailto:epistemereader@gmail.com?subject=Doxa%20iOS%20feedback")
@@ -9220,10 +9220,10 @@ private fun ReaderIosApp(
                                 buildLabel = iosAppBuildLabel(),
                                 subtitle = readerString("ios_reader_subtitle", "iOS reader"),
                                 onOpenSource = {
-                                    openSharedMobileExternalUrl("https://github.com/fpqc/episteme/tree/Doxa")
+                                    openSharedMobileExternalUrl("https://github.com/fpqc/doxa/tree/Doxa")
                                 },
                                 onOpenIssues = {
-                                    openSharedMobileExternalUrl("https://github.com/fpqc/episteme/issues")
+                                    openSharedMobileExternalUrl("https://github.com/fpqc/doxa/issues")
                                 },
                                 onOpenPrivacyPolicy = {
                                     openSharedMobileExternalUrl(IosLegalLinks.privacyPolicyUrl)

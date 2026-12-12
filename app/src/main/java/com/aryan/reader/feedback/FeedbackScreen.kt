@@ -91,7 +91,7 @@ fun FeedbackScreen(
             openDescription = stringResource(R.string.action_open),
         ),
         onNavigateBack = onNavigateBack,
-        onFirstClick = { uriHandler.openUri("https://github.com/fpqc/episteme/issues") },
+        onFirstClick = { uriHandler.openUri("https://github.com/fpqc/doxa/issues") },
         onSecondClick = { launchEmailFeedback(context) },
         heroIcon = {
             Icon(

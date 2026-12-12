@@ -1,5 +1,7 @@
 # Maintaining the Doxa patch stack
 
+The fork is [fpqc/doxa](https://github.com/fpqc/doxa), and its default branch is `Doxa`. The upstream repository for pull requests is [Aryan-Raj3112/episteme](https://github.com/Aryan-Raj3112/episteme).
+
 Develop each change on the narrowest branch that can implement and test it. Start an independent feature or fix at the selected `upstream/main` commit. Start a dependent topic at its actual prerequisite. When behavior exists only through the interaction of two features, merge their canonical topics on an integration branch and implement the interaction there.
 
 Each logical patch has one canonical implementation in the ancestry of `episteme-mod`. This rule also applies to its successor, `Doxa`. The published `episteme-mod` and older topic refs remain available for comparison pending approval of the cleaned history.

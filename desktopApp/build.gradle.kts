@@ -1423,7 +1423,7 @@ val desktopPackageDescription = if (isOssOfflineDesktop) {
 val desktopVendor = providers.gradleProperty("desktopVendor").orElse("Aryan")
 val desktopVendorName = desktopVendor.get()
 val desktopProjectUrl = providers.gradleProperty("desktopProjectUrl")
-    .orElse("https://github.com/fpqc/episteme")
+    .orElse("https://github.com/fpqc/doxa")
 val desktopOsName = System.getProperty("os.name")
 val desktopOsArch = System.getProperty("os.arch")
 val desktopPackageArchitecture = normalizeDesktopPackageArchitecture(desktopOsArch)
