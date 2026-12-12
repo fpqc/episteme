@@ -2351,8 +2351,7 @@
 
     // Resolve against the same spoken text ranges used for highlighting. A chunk
     // can start above the screen and still own the first visible line.
-    window.readerSpeechChunkAt = function (x, y) {
-        const chunks = window.readerSpeechChunks || [];
+    window.readerSpeechChunkAt = function (x, y, chunks = window.readerSpeechChunks || []) {
         const top = window.visualViewport?.offsetTop || 0;
         const bottom = top + (window.visualViewport?.height || window.innerHeight);
         let first = -1;

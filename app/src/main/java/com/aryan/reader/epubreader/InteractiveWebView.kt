@@ -19,6 +19,9 @@
  */
 package com.aryan.reader.epubreader
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+
 import android.annotation.SuppressLint
 import android.content.Context
 import timber.log.Timber
@@ -84,9 +87,11 @@ class InteractiveWebView(
         private const val SELECTION_MENU_RETRY_COUNT = 8
     }
 
+    internal var speechDocumentChapter by androidx.compose.runtime.mutableStateOf<Int?>(null)
+    internal val speechGestureInProgress: Boolean get() = speechTouchDown || speechScroll
     private var speechTarget: ((Int, Boolean) -> Unit)? = null
-    private var speechTouchDown = false
-    private var speechScroll = false
+    private var speechTouchDown by androidx.compose.runtime.mutableStateOf(false)
+    private var speechScroll by androidx.compose.runtime.mutableStateOf(false)
     private var speechMoved = false
     private var touchX = 0f
     private var speechRequest = 0
