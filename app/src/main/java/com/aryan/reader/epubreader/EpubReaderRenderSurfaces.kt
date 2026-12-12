@@ -1104,6 +1104,7 @@ internal fun EpubRenderState.EpubReaderRenderSurfaces(
                                                     isWebViewReady = true
                                                     // The document for this chapter (re)loaded, so any TTS highlight that
                                                     // was applied to the previous document has to be re-applied.
+                                                    (webViewRefForTts as? InteractiveWebView)?.speechDocumentChapter = targetChapterIndex
                                                     webViewContentRevisionState.intValue += 1
                                                     logTtsChapterDiag(
                                                         "Vertical chapter content ready. revision=${webViewContentRevisionState.intValue} " +

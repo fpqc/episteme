@@ -1,18 +1,21 @@
 package com.aryan.reader.tts
 
-import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.updateAndGet
 
 /** Identifies the reader operation that requested asynchronous text or audio. */
 internal object ReaderSpeechRequests {
-    private val sequence = AtomicLong()
-    fun next(): Long = sequence.incrementAndGet()
+    private val sequence = MutableStateFlow(0L)
+    val generation = sequence.asStateFlow()
+    fun next(): Long = sequence.updateAndGet { it + 1 }
     fun stop(reader: VisibleReader?) {
         invalidate()
         reader?.stop()
     }
 
-    fun invalidate() { sequence.incrementAndGet() }
-    fun current(): Long = sequence.get()
+    fun invalidate() { next() }
+    fun current(): Long = sequence.value
     fun valid(request: Long): Boolean = current() == request
 
     // Screen and session callbacks run on the main looper. The service can outlive the screen.

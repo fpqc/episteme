@@ -2276,6 +2276,12 @@ fun EpubReaderHost(
         }
     }
 
+    fun speechChunkDescriptors(chunks: List<TtsChunk>): String {
+        val descriptors = JSONArray()
+        chunks.forEach { descriptors.put(JSONArray().put(it.sourceCfi).put(it.startOffsetInSource).put(it.text)) }
+        return descriptors.toString()
+    }
+
     fun applySync(event: SyncEvent) {
         val actions = syncController.dispatch(event)
         for (action in actions) when (action) {
@@ -2300,12 +2306,19 @@ fun EpubReaderHost(
                     is SpeechPosition.Vertical -> if (isNativeVerticalMode) {
                         scope.launch { startPaginatedSpeech(request, startPaused = !action.play, wholeVisibleChunk = true) }
                     } else {
-                        val view = webViewRefForTts
-                        view?.evaluateJavascript("window.readerSpeechChunkAt?.(null, null)") { result ->
-                            val index = result.toIntOrNull() ?: return@evaluateJavascript
-                            scope.launch {
-                                val chunks = locatorConverter.getTtsChunksForChapter(epubBook, position.chapter, bookId).orEmpty()
-                                val chunk = chunks.getOrNull(index) ?: return@launch
+                        scope.launch {
+                            val chunks = locatorConverter.getTtsChunksForChapter(epubBook, position.chapter, bookId).orEmpty()
+                            val document = snapshotFlow {
+                                (webViewRefForTts as? InteractiveWebView)?.takeIf { it.speechDocumentChapter == position.chapter }
+                            }
+                            val (view, generation) = kotlinx.coroutines.flow.combine(document, ReaderSpeechRequests.generation) {
+                                candidate, epoch -> candidate to epoch
+                            }.first { (candidate, epoch) -> candidate != null || epoch != request }
+                            if (generation != request || view == null || chunks.isEmpty()) return@launch
+                            val descriptors = speechChunkDescriptors(chunks)
+                            view.evaluateJavascript("window.readerSpeechChunkAt?.(null, null, $descriptors)") { result ->
+                                val index = result.toIntOrNull() ?: return@evaluateJavascript
+                                val chunk = chunks.getOrNull(index) ?: return@evaluateJavascript
                                 if (ReaderSpeechRequests.valid(request) && view === webViewRefForTts) {
                                     startTtsFromSelectionPaginated(chunk.sourceCfi, chunk.startOffsetInSource, position.chapter,
                                         wholeChunk = true, webChunks = chunks, webChunkIndex = index)
@@ -2377,7 +2390,16 @@ fun EpubReaderHost(
         if (syncSpeechOnTurn && readerVisible()) {
             if (isActiveReaderTtsForCurrentBook() && !ttsState.sessionEndedByStop && !ttsState.sessionFinished)
                 applySync(SyncEvent.Adopt(ttsState.isPlaying || ttsState.isLoading))
-            applySync(if (controlsVisible()) SyncEvent.Open(visibleSpeechPosition()) else SyncEvent.Close(visibleSpeechPosition()))
+            if (controlsVisible()) {
+                applySync(SyncEvent.Open(visibleSpeechPosition()))
+            } else {
+                // WebView dismisses the bars on the first MOVE, before it scrolls the document.
+                val view = webViewRefForTts as? InteractiveWebView
+                if (syncController.state.phase is SyncPhase.Held && view != null) {
+                    snapshotFlow { view === webViewRefForTts && view.speechGestureInProgress }.first { !it }
+                }
+                if (readerVisible() && !controlsVisible()) applySync(SyncEvent.Close(visibleSpeechPosition()))
+            }
         }
     }
 
@@ -4580,11 +4602,10 @@ fun EpubReaderHost(
         val chapter = currentChapterIndex
         val chunks = locatorConverter.getTtsChunksForChapter(epubBook, chapter, bookId).orEmpty()
         if (chunks.isEmpty()) return@LaunchedEffect
-        val descriptors = JSONArray()
-        chunks.forEach { descriptors.put(JSONArray().put(it.sourceCfi).put(it.startOffsetInSource).put(it.text)) }
+        val descriptors = speechChunkDescriptors(chunks)
         var generation = 0
         try {
-            view.setSpeechSync(descriptors.toString()) { index, held ->
+            view.setSpeechSync(descriptors) { index, held ->
                 val chunk = chunks.getOrNull(index)
                 if (chunk != null && !showBars && (held || webSyncPlaying)) {
                     val request = ++generation
