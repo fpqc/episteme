@@ -146,6 +146,29 @@ class ReadAloudSyncControllerTest {
         assertTrue(send(SyncEvent.Close(next)).isEmpty())
     }
 
+    @Test fun replacingTheBookReleasesTheHoldWithoutInvalidatingTheNewReaderLoad() {
+        open()
+        val binding = object : ReaderSpeechRequests.VisibleReader {
+            override val bookId = "old"
+            override val suppressPlayback get() = sync.suppressPlayback
+            override fun stop() { send(SyncEvent.Stop) }
+            override fun ready(request: Long) = Unit
+            override fun interruption(active: Boolean) = Unit
+            override fun externalPlay() = false
+            override fun pause() = Unit
+        }
+        ReaderSpeechRequests.visible = binding
+        try {
+            val newLoad = ReaderSpeechRequests.next()
+            ReaderSpeechRequests.sessionStarting("new", "READER", tagged = true)
+            assertTrue(ReaderSpeechRequests.valid(newLoad))
+            assertEquals(SyncPhase.Inactive, sync.state.phase)
+            assertTrue(send(SyncEvent.Close(next)).isEmpty())
+        } finally {
+            ReaderSpeechRequests.visible = null
+        }
+    }
+
     @Test fun delayedChapterCompletionCannotStartAnotherChapterAfterPause() {
         val completion = com.aryan.reader.tts.TtsPlaybackManager.TtsState(
             completionCount = 1, completionRequest = ReaderSpeechRequests.current()
