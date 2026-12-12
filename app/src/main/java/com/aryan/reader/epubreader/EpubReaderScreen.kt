@@ -25,6 +25,7 @@
 package com.aryan.reader.epubreader
 
 import com.aryan.reader.isModBuild
+import com.aryan.reader.tts.ReaderSpeechRequests
 import kotlinx.serialization.ExperimentalSerializationApi
 
 import android.Manifest
@@ -858,8 +859,6 @@ fun EpubReaderHost(
 
     val ttsShouldStartOnChapterLoadState = remember { mutableStateOf(false) }
     var ttsShouldStartOnChapterLoad by ttsShouldStartOnChapterLoadState
-    val userStoppedTtsState = remember { mutableStateOf(false) }
-    var userStoppedTts by userStoppedTtsState
     val ttsChapterIndexState = remember { mutableStateOf<Int?>(null) }
     var ttsChapterIndex by ttsChapterIndexState
     var pendingTtsLocateRequest by remember { mutableStateOf(false) }
@@ -1948,6 +1947,20 @@ fun EpubReaderHost(
     // surprise.
     var syncSpeechOnTurn by remember(context, bookId) { mutableStateOf(loadReadAloudSync(context)) }
 
+    val syncController = remember(bookId) { ReadAloudSyncController() }
+    val syncLifecycle = LocalLifecycleOwner.current.lifecycle
+    fun readerVisible() = syncLifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) &&
+        (context.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager).isInteractive
+
+    fun controlsVisible() = showBars || searchState.isSearchActive || navigation.showFormatAdjustmentBars
+
+    fun visibleSpeechPosition(): SpeechPosition = when {
+        currentRenderMode == RenderMode.PAGINATED -> SpeechPosition.Page(spreadToBookPage(paginatedPagerState.settledPage))
+        isNativeVerticalMode -> SpeechPosition.Vertical(currentChapterIndex, nativeVerticalLocation?.firstVisibleItemIndex ?: 0,
+            nativeVerticalLocation?.firstVisibleItemScrollOffset ?: 0)
+        else -> SpeechPosition.Vertical(currentChapterIndex, -1, webViewRefForTts?.scrollY ?: currentScrollYPosition)
+    }
+
     fun enterSyncedReading() {
         if (syncSpeechOnTurn) {
             showBars = false
@@ -1956,7 +1969,7 @@ fun EpubReaderHost(
         }
     }
 
-    suspend fun startPaginatedSpeech(destinationPage: Int? = null, startPaused: Boolean = false) {
+    suspend fun startPaginatedSpeech(request: Long, destinationPage: Int? = null, startPaused: Boolean = false, wholeVisibleChunk: Boolean = false) {
         val token = viewModel.getAuthToken()
         val bookPaginator = paginator as? BookPaginator ?: return
         val nativeStartLocator = if (isNativeVerticalMode) currentNativeVerticalLocator() else null
@@ -1990,7 +2003,7 @@ fun EpubReaderHost(
                 if (nativeStartChunk != null) {
                     val relativeOffset = nativeStartLocator.charOffset - nativeStartChunk.startOffsetInSource
                     val safeRelativeOffset = relativeOffset.coerceIn(0, nativeStartChunk.text.length)
-                    if (safeRelativeOffset > 0) {
+                    if (safeRelativeOffset > 0 && !wholeVisibleChunk) {
                         val slicedText = nativeStartChunk.text.substring(safeRelativeOffset)
                         nativeStartChunk.copy(
                             text = slicedText,
@@ -2014,16 +2027,16 @@ fun EpubReaderHost(
             val startChunkIndex = findTtsChunkStartIndex(allTtsChunks.orEmpty(), firstChunkOnPage) ?: 0
 
             // The user can stop playback while pagination or authentication is suspended.
-            if (destinationPage != null && (userStoppedTts || !isActiveReaderTtsForCurrentBook() ||
-                    ttsState.sessionEndedByStop || ttsState.sessionFinished || listenUi.readAloudBlocked)
-            ) return
+            if (!ReaderSpeechRequests.valid(request) || listenUi.readAloudBlocked) return
 
             if (!allTtsChunks.isNullOrEmpty() && firstChunkOnPage != null) {
                 val chapterTitle = chapters.getOrNull(chapterIndex)?.title
                 val coverUriString = coverImagePath?.let { Uri.fromFile(File(it)).toString() }
+                if (!ReaderSpeechRequests.valid(request)) return
                 ttsChapterIndex = chapterIndex
                 ttsController.start(
-                    startPaused = startPaused || (syncSpeechOnTurn && showBars),
+                    readerRequest = request,
+                    startPaused = startPaused,
                     chunks = allTtsChunks.withInitialChunkOverride(startChunkIndex, firstChunkOnPage)
                         .withTtsReplacements(ttsReplacementPreferences, bookId),
                     bookTitle = epubBook.title,
@@ -2055,95 +2068,17 @@ fun EpubReaderHost(
         }
         enterSyncedReading()
         Timber.d("TTS button clicked: Starting TTS")
-        userStoppedTts = false
 
+        val request = ReaderSpeechRequests.next()
+        if (syncSpeechOnTurn) syncController.dispatch(SyncEvent.Start(visibleSpeechPosition()))
         initiateTtsPlayback(
+            request = request,
             renderMode = if (isNativeVerticalMode) RenderMode.PAGINATED else currentRenderMode,
             webView = if (isNativeVerticalMode) null else webViewRefForTts,
             onPaginatedStart = {
-                scope.launch { startPaginatedSpeech() }
+                scope.launch { startPaginatedSpeech(request) }
             }
         )
-    }
-
-    var speechTurnOrigin by remember(bookId, paginatedPagerState) { mutableStateOf<Int?>(null) }
-    var speechTurnJob by remember(bookId, paginatedPagerState) { mutableStateOf<Job?>(null) }
-    var speechTurnSequence by remember { mutableIntStateOf(0) }
-
-    var overviewOrigin by remember(bookId) { mutableStateOf<Int?>(null) }
-    var resumeOnOverviewSelection by remember(bookId) { mutableStateOf(false) }
-    LaunchedEffect(pageOverviewOpen) {
-        overviewOrigin = if (pageOverviewOpen) paginatedPagerState.currentPage else null
-        resumeOnOverviewSelection = pageOverviewOpen && syncSpeechOnTurn && isActiveReaderTtsForCurrentBook() &&
-            (ttsState.isPlaying || ttsState.isLoading || speechTurnOrigin != null)
-    }
-
-    // Keep the reader controls paused even if a media command or a pending load starts speech.
-    val syncControlsVisible = syncSpeechOnTurn && showBars && isActiveReaderTtsForCurrentBook()
-    LaunchedEffect(syncControlsVisible, ttsState.isPlaying, ttsState.isLoading) {
-        if (syncControlsVisible) {
-            speechTurnJob?.cancel()
-            speechTurnSequence++
-            speechTurnOrigin = null
-            if (ttsState.isPlaying || ttsState.isLoading) ttsController.pause()
-        }
-    }
-
-    fun beginSpeechTurn(): Int {
-        speechTurnJob?.cancel()
-        speechTurnSequence++
-        if (!showBars && syncSpeechOnTurn && currentRenderMode == RenderMode.PAGINATED &&
-            speechTurnOrigin == null && ttsState.isPlaying && isActiveReaderTtsForCurrentBook()
-        ) {
-            speechTurnOrigin = paginatedPagerState.settledPage
-            ttsController.pause()
-        }
-        return speechTurnSequence
-    }
-
-    fun finishSpeechTurn(sequence: Int) {
-        val origin = speechTurnOrigin ?: return
-        if (sequence != speechTurnSequence) return
-        speechTurnJob = scope.launch {
-            try {
-                // DragInteraction.Stop can precede the pager's settling fling.
-                androidx.compose.runtime.withFrameNanos { }
-                snapshotFlow { paginatedPagerState.isScrollInProgress }.first { !it }
-                if (showBars || userStoppedTts || !isActiveReaderTtsForCurrentBook() ||
-                    ttsState.sessionFinished || ttsState.sessionEndedByStop || listenUi.readAloudBlocked
-                ) return@launch
-                val landed = paginatedPagerState.settledPage
-                if (landed == origin) ttsController.resume()
-                else startPaginatedSpeech(spreadToBookPage(landed))
-            } finally {
-                if (sequence == speechTurnSequence) speechTurnOrigin = null
-            }
-        }
-    }
-
-    val turnReaderPage: suspend (Int) -> Unit = turn@{ target ->
-        if (target == paginatedPagerState.currentPage) return@turn
-        val sequence = beginSpeechTurn()
-        try {
-            if (motionPolicy.shouldAnimate(prefs.isPageTurnAnimationEnabled)) {
-                paginatedPagerState.animateScrollToPage(target, animationSpec = tween(700))
-            } else paginatedPagerState.scrollToPage(target)
-        } finally {
-            finishSpeechTurn(sequence)
-        }
-    }
-
-    val beginDragSpeechTurn by rememberUpdatedState(::beginSpeechTurn)
-    val finishDragSpeechTurn by rememberUpdatedState(::finishSpeechTurn)
-    LaunchedEffect(bookId, paginatedPagerState, syncSpeechOnTurn, currentRenderMode) {
-        if (!syncSpeechOnTurn || currentRenderMode != RenderMode.PAGINATED) return@LaunchedEffect
-        var sequence = 0
-        paginatedPagerState.interactionSource.interactions.collect { interaction ->
-            when (interaction) {
-                is DragInteraction.Start -> sequence = beginDragSpeechTurn()
-                is DragInteraction.Stop, is DragInteraction.Cancel -> finishDragSpeechTurn(sequence)
-            }
-        }
     }
 
     var pendingImageDownload by remember { mutableStateOf<EpubReaderImageReference?>(null) }
@@ -2256,6 +2191,13 @@ fun EpubReaderHost(
             return
         }
 
+        val request = ReaderSpeechRequests.next()
+        if (syncSpeechOnTurn) {
+            enterSyncedReading()
+            val target = SpeechPosition.Passage(chapterIndexOverride ?: currentChapterInPaginatedMode ?: currentChapterIndex,
+                baseCfi, startOffset, wholeChunk)
+            syncController.dispatch(SyncEvent.Start(target))
+        }
         val action = {
             scope.launch {
                 val token = viewModel.getAuthToken()
@@ -2265,7 +2207,7 @@ fun EpubReaderHost(
                 } else if (isNativeVerticalMode) {
                     chapterIndexOverride ?: currentChapterIndex
                 } else {
-                    currentChapterInPaginatedMode ?: return@launch
+                    chapterIndexOverride ?: currentChapterInPaginatedMode ?: return@launch
                 }
                 val chunks = webChunks ?: bookPaginator?.getTtsChunksForChapter(chapterIndex) ?: return@launch
                 if (webRequestValid?.invoke() == false) return@launch
@@ -2289,7 +2231,7 @@ fun EpubReaderHost(
                         spokenText = slicedText,
                     )
 
-                    if (wholeChunk && (!syncSpeechOnTurn || userStoppedTts || !isActiveReaderTtsForCurrentBook() ||
+                    if (wholeChunk && (!syncSpeechOnTurn || !isActiveReaderTtsForCurrentBook() ||
                             ttsState.sessionEndedByStop || ttsState.sessionFinished)) return@launch
                     val sessionChunks = if (wholeChunk) chunks else chunks.toMutableList().also {
                         it[foundIdx] = newChunk
@@ -2300,7 +2242,9 @@ fun EpubReaderHost(
                         ttsChapterIndex = chapterIndex
                         val chapterTitle = chapters.getOrNull(chapterIndex)?.title
                         val coverUriString = coverImagePath?.let { Uri.fromFile(File(it)).toString() }
+                        if (!ReaderSpeechRequests.valid(request)) return@launch
                         ttsController.start(
+                            readerRequest = request,
                             chunks = sessionChunks.withTtsReplacements(ttsReplacementPreferences, bookId),
                             bookTitle = epubBook.title,
                             chapterTitle = chapterTitle,
@@ -2322,7 +2266,6 @@ fun EpubReaderHost(
             isAutoScrollModeActive = false
             isAutoScrollPlaying = false
         }
-        userStoppedTts = false
 
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
             action()
@@ -2330,6 +2273,150 @@ fun EpubReaderHost(
             showPermissionRationaleDialog = true
         } else {
             permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    fun applySync(event: SyncEvent) {
+        val actions = syncController.dispatch(event)
+        for (action in actions) when (action) {
+            SyncAction.Silence -> {
+                ReaderSpeechRequests.invalidate()
+                ttsController.syncTransport(bookId, play = false)
+            }
+            SyncAction.Resume -> ttsController.syncTransport(bookId, play = true)
+            SyncAction.CloseControls -> enterSyncedReading()
+            is SyncAction.Load -> {
+                val request = ReaderSpeechRequests.next()
+                when (val position = action.position) {
+                    is SpeechPosition.Passage -> scope.launch {
+                        val chunks = if (currentRenderMode == RenderMode.VERTICAL_SCROLL && !isNativeVerticalMode)
+                            locatorConverter.getTtsChunksForChapter(epubBook, position.chapter, bookId) else null
+                        if (ReaderSpeechRequests.valid(request)) {
+                            startTtsFromSelectionPaginated(position.cfi, position.offset, position.chapter, position.wholeChunk,
+                                webChunks = chunks)
+                        }
+                    }
+                    is SpeechPosition.Page -> scope.launch { startPaginatedSpeech(request, position.bookPage, !action.play) }
+                    is SpeechPosition.Vertical -> if (isNativeVerticalMode) {
+                        scope.launch { startPaginatedSpeech(request, startPaused = !action.play, wholeVisibleChunk = true) }
+                    } else {
+                        val view = webViewRefForTts
+                        view?.evaluateJavascript("window.readerSpeechChunkAt?.(null, null)") { result ->
+                            val index = result.toIntOrNull() ?: return@evaluateJavascript
+                            scope.launch {
+                                val chunks = locatorConverter.getTtsChunksForChapter(epubBook, position.chapter, bookId).orEmpty()
+                                val chunk = chunks.getOrNull(index) ?: return@launch
+                                if (ReaderSpeechRequests.valid(request) && view === webViewRefForTts) {
+                                    startTtsFromSelectionPaginated(chunk.sourceCfi, chunk.startOffsetInSource, position.chapter,
+                                        wholeChunk = true, webChunks = chunks, webChunkIndex = index)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    val latestApplySync by rememberUpdatedState(::applySync)
+    val latestVisiblePosition by rememberUpdatedState(::visibleSpeechPosition)
+    val latestReaderVisible by rememberUpdatedState(::readerVisible)
+    val readerBook = bookId
+    DisposableEffect(syncLifecycle, bookId, syncSpeechOnTurn) {
+        val binding = object : ReaderSpeechRequests.VisibleReader {
+            override val bookId = readerBook
+            override val suppressPlayback get() = syncSpeechOnTurn && latestReaderVisible() && (controlsVisible() || syncController.suppressPlayback)
+            override fun externalPlay(): Boolean {
+                if (!syncSpeechOnTurn || !latestReaderVisible()) return false
+                if (controlsVisible()) latestApplySync(SyncEvent.Open(latestVisiblePosition()))
+                val held = syncController.state.phase is SyncPhase.Held
+                latestApplySync(SyncEvent.ExternalPlay)
+                return held
+            }
+            override fun pause() = latestApplySync(SyncEvent.Pause)
+            override fun stop() = latestApplySync(SyncEvent.Stop)
+            override fun interruption(active: Boolean) =
+                latestApplySync(if (active) SyncEvent.Interrupted else SyncEvent.FocusReturned)
+            override fun ready(request: Long) {
+                if (ReaderSpeechRequests.valid(request)) latestApplySync(SyncEvent.Ready(syncController.state.request))
+            }
+        }
+        fun detach() {
+            if (ReaderSpeechRequests.visible === binding) {
+                ReaderSpeechRequests.visible = null
+                if (syncSpeechOnTurn) ReaderSpeechRequests.invalidate()
+                latestApplySync(SyncEvent.Detach)
+            }
+        }
+        fun attach() {
+            if (!syncSpeechOnTurn || !latestReaderVisible()) return
+            ReaderSpeechRequests.visible = binding
+            if (ReaderSpeechRequests.interruptedBook == readerBook) binding.interruption(true)
+            if (isActiveReaderTtsForCurrentBook() && !ttsState.sessionEndedByStop && !ttsState.sessionFinished) {
+                latestApplySync(SyncEvent.Adopt(ttsState.isPlaying || ttsState.isLoading))
+                if (controlsVisible()) latestApplySync(SyncEvent.Open(latestVisiblePosition()))
+            }
+        }
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START, Lifecycle.Event.ON_RESUME -> attach()
+                Lifecycle.Event.ON_STOP -> detach()
+                else -> Unit
+            }
+        }
+        syncLifecycle.addObserver(observer)
+        attach()
+        onDispose {
+            syncLifecycle.removeObserver(observer)
+            detach()
+        }
+    }
+
+    LaunchedEffect(controlsVisible(), syncSpeechOnTurn, bookId, ttsState.playbackSource, ttsState.bookId, ttsState.sessionEndedByStop) {
+        if (syncSpeechOnTurn && readerVisible()) {
+            if (isActiveReaderTtsForCurrentBook() && !ttsState.sessionEndedByStop && !ttsState.sessionFinished)
+                applySync(SyncEvent.Adopt(ttsState.isPlaying || ttsState.isLoading))
+            applySync(if (controlsVisible()) SyncEvent.Open(visibleSpeechPosition()) else SyncEvent.Close(visibleSpeechPosition()))
+        }
+    }
+
+    fun beginSpeechTurn(): Long {
+        if (syncSpeechOnTurn && readerVisible() && !controlsVisible()) applySync(SyncEvent.BeginTurn(visibleSpeechPosition()))
+        return syncController.state.request
+    }
+
+    fun finishSpeechTurn(sequence: Long) {
+        if (syncController.state.phase !is SyncPhase.Turning) return
+        scope.launch {
+            androidx.compose.runtime.withFrameNanos { }
+            snapshotFlow { paginatedPagerState.isScrollInProgress }.first { !it }
+            if (readerVisible() && !controlsVisible()) applySync(SyncEvent.Settle(sequence, visibleSpeechPosition()))
+        }
+    }
+
+    val turnReaderPage: suspend (Int) -> Unit = turn@{ target ->
+        if (target == paginatedPagerState.currentPage) return@turn
+        val sequence = beginSpeechTurn()
+        try {
+            if (motionPolicy.shouldAnimate(prefs.isPageTurnAnimationEnabled)) {
+                paginatedPagerState.animateScrollToPage(target, animationSpec = tween(700))
+            } else paginatedPagerState.scrollToPage(target)
+        } finally {
+            finishSpeechTurn(sequence)
+        }
+    }
+
+    val beginDragSpeechTurn by rememberUpdatedState(::beginSpeechTurn)
+    val finishDragSpeechTurn by rememberUpdatedState(::finishSpeechTurn)
+    LaunchedEffect(bookId, paginatedPagerState, syncSpeechOnTurn, currentRenderMode) {
+        if (!syncSpeechOnTurn || currentRenderMode != RenderMode.PAGINATED) return@LaunchedEffect
+        val turns = mutableMapOf<DragInteraction.Start, Long>()
+        paginatedPagerState.interactionSource.interactions.collect { interaction ->
+            when (interaction) {
+                is DragInteraction.Start -> turns[interaction] = beginDragSpeechTurn()
+                is DragInteraction.Stop -> turns.remove(interaction.start)?.let(finishDragSpeechTurn)
+                is DragInteraction.Cancel -> turns.remove(interaction.start)?.let(finishDragSpeechTurn)
+            }
         }
     }
 
@@ -2370,7 +2457,6 @@ fun EpubReaderHost(
             Timber.tag("TTS_CHAPTER_CHANGE_DIAG").d("ttsShouldStartOnChapterLoad set to: $shouldStart")
             ttsShouldStartOnChapterLoad = shouldStart
         },
-        userStoppedTts = userStoppedTts,
         scope = scope,
         currentTtsMode = prefs.currentTtsMode,
         getAuthToken = { viewModel.getAuthToken() },
@@ -2383,7 +2469,7 @@ fun EpubReaderHost(
     )
 
     TtsHighlightHandler(
-        manualSpeechTurnActive = { speechTurnOrigin != null || showBars },
+        manualSpeechTurnActive = { syncController.state.phase is SyncPhase.Turning || showBars },
         ttsState = ttsState,
         currentRenderMode = currentRenderMode,
         currentChapterIndex = currentChapterIndex,
@@ -4499,7 +4585,7 @@ fun EpubReaderHost(
         try {
             view.setSpeechSync(descriptors.toString()) { index, held ->
                 val chunk = chunks.getOrNull(index)
-                if (chunk != null && (held || webSyncPlaying)) {
+                if (chunk != null && !showBars && (held || webSyncPlaying)) {
                     val request = ++generation
                     startTtsFromSelectionPaginated(
                         chunk.sourceCfi, chunk.startOffsetInSource, chapter, wholeChunk = true,
@@ -4529,20 +4615,18 @@ fun EpubReaderHost(
             if (enabled) Toast.LENGTH_LONG else Toast.LENGTH_SHORT
         ).show()
         if (enabled) {
-            if (isActiveReaderTtsForCurrentBook() && (ttsState.isPlaying || ttsState.isLoading)) enterSyncedReading()
+            applySync(SyncEvent.Enable(isActiveReaderTtsForCurrentBook() && !ttsState.sessionEndedByStop, ttsState.isPlaying || ttsState.isLoading))
             queuePendingTtsLocate(TTS_LOCATE_REASON_OVERLAY)
-        } else if (speechTurnOrigin != null) {
-            speechTurnSequence++
-            speechTurnJob?.cancel()
-            speechTurnOrigin = null
-            if (!userStoppedTts && isActiveReaderTtsForCurrentBook()) ttsController.resume()
+        } else {
+            if (syncController.state.phase is SyncPhase.Turning) ReaderSpeechRequests.invalidate()
+            applySync(SyncEvent.Disable)
         }
     }
     val readAloudAvailability = listenUi.availability
     val onToggleReadAloud: () -> Unit = {
-        if (isTtsSessionActive) {
+        if (isTtsSessionActive || syncController.state.phase is SyncPhase.Starting) {
+            applySync(SyncEvent.Stop)
             Timber.d("TTS button clicked: Stopping TTS")
-            userStoppedTts = true
             ttsController.stop()
         } else if (listenUi.readAloudBlocked) {
             // Muted and inert while a listen session owns the audio: the chrome already says why,
@@ -4614,7 +4698,6 @@ fun EpubReaderHost(
         topVisibleChunkIndexState = topVisibleChunkIndexState,
         ttsChapterIndexState = ttsChapterIndexState,
         ttsShouldStartOnChapterLoadState = ttsShouldStartOnChapterLoadState,
-        userStoppedTtsState = userStoppedTtsState,
         webViewRefForTtsState = webViewRefForTtsState,
     )
 
@@ -4681,28 +4764,24 @@ fun EpubReaderHost(
             paginatedJumpLocatorForPageFn = ::paginatedJumpLocatorForPage,
             recordEpubJumpFn = ::recordEpubJump,
             bottomToolbarEmpty = bottomBarTools.isEmpty(),
+            onSelectionSpeechStart = {
+                enterSyncedReading()
+                if (syncSpeechOnTurn) applySync(SyncEvent.Start(visibleSpeechPosition()))
+                ReaderSpeechRequests.next()
+            },
             onOverviewPageSelected = if (pageOverviewOpen) { spread ->
                 scope.launch {
                     paginatedPagerState.scrollToPage(spread)
                     if (!showBars) return@launch
-                    val origin = overviewOrigin
-                    val resumeSpeech = resumeOnOverviewSelection
                     showBars = false
-                    if (origin != null && syncSpeechOnTurn && !userStoppedTts &&
-                        isActiveReaderTtsForCurrentBook() && !ttsState.sessionEndedByStop &&
-                        !ttsState.sessionFinished && !listenUi.readAloudBlocked
-                    ) {
-                        if (spread != origin) {
-                            startPaginatedSpeech(spreadToBookPage(spread), startPaused = !resumeSpeech)
-                        } else if (resumeSpeech) {
-                            ttsController.resume()
-                        }
+                    if (syncSpeechOnTurn && readerVisible()) {
+                        applySync(SyncEvent.Close(SpeechPosition.Page(spreadToBookPage(spread)), selected = true))
                     }
                 }
             } else null,
             turnReaderPage = turnReaderPage,
             onSyncToChunk = if (syncSpeechOnTurn && isTtsSessionActive && isActiveReaderTtsForCurrentBook()) {
-                { cfi, offset, chapter -> startTtsFromSelectionPaginated(cfi, offset, chapter, wholeChunk = true) }
+                { cfi, offset, chapter -> if (!showBars) startTtsFromSelectionPaginated(cfi, offset, chapter, wholeChunk = true) }
             } else null,
             startTtsFromSelectionPaginatedFn = { cfi, offset, chapter -> startTtsFromSelectionPaginated(cfi, offset, chapter) },
             onSearchLookupFn = { p0 -> onSearchLookup(p0) },
@@ -6202,7 +6281,6 @@ fun EpubReaderHost(
                                 // audiobook own real audio on their own engines, and a narration
                                 // started over either would be two voices at once.
                                 if (isActiveReaderTtsForCurrentBook()) {
-                                    userStoppedTts = true
                                     ttsController.stop()
                                 }
                                 runCatching {
@@ -6528,9 +6606,11 @@ fun EpubReaderHost(
                         onSyncChange = changePageSync,
                         onTogglePlayback = {
                             if (ttsState.isPlaying) {
+                                if (syncSpeechOnTurn) applySync(SyncEvent.Pause)
                                 ttsController.pause()
+                            } else if (syncSpeechOnTurn) {
+                                applySync(SyncEvent.Play)
                             } else {
-                                enterSyncedReading()
                                 ttsController.resume()
                             }
                         },
@@ -6540,7 +6620,6 @@ fun EpubReaderHost(
                         },
                         onOpenTtsSettings = { showTtsSettingsSheet = true },
                         onClose = {
-                            userStoppedTts = true
                             ttsController.stop()
                         },
                         credits = credits,

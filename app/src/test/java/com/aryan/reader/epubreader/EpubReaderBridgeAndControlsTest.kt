@@ -1,6 +1,7 @@
 package com.aryan.reader.epubreader
 
 import com.aryan.reader.isModBuild
+import com.aryan.reader.tts.ReaderSpeechRequests
 import android.webkit.WebView
 import com.aryan.reader.RenderMode
 import io.mockk.mockk
@@ -103,15 +104,28 @@ class EpubReaderBridgeAndControlsTest {
     @Test
     fun `tts bridge relays nonblank structured text and normalizes blank payloads`() = runTest {
         val received = CompletableDeferred<String>()
-        val bridge = TtsJsBridge(scope = this, ttsStructuredTextHandler = { received.complete(it) })
+        val request = ReaderSpeechRequests.next().toString()
+        val bridge = TtsJsBridge(scope = this, ttsStructuredTextHandler = { text, _ -> received.complete(text) })
 
-        bridge.onStructuredTextExtracted("[{\"text\":\"Hello\"}]")
+        bridge.onStructuredTextExtracted("[{\"text\":\"Hello\"}]", request)
 
         assertEquals("[{\"text\":\"Hello\"}]", received.await())
 
         val blankReceived = CompletableDeferred<String>()
-        TtsJsBridge(scope = this, ttsStructuredTextHandler = { blankReceived.complete(it) }).onStructuredTextExtracted("   ")
+        TtsJsBridge(scope = this, ttsStructuredTextHandler = { text, _ -> blankReceived.complete(text) }).onStructuredTextExtracted("   ", request)
         assertEquals("[]", blankReceived.await())
+    }
+
+    @Test
+    fun `stop rejects late text even when a later extraction is already running`() = runTest {
+        val obsolete = ReaderSpeechRequests.next()
+        ReaderSpeechRequests.stop(null)
+        val current = ReaderSpeechRequests.next()
+        val received = CompletableDeferred<Pair<String, Long>>()
+        val bridge = TtsJsBridge(this) { text, request -> received.complete(text to request) }
+        bridge.onStructuredTextExtracted("old", obsolete.toString())
+        bridge.onStructuredTextExtracted("new", current.toString())
+        assertEquals("new" to current, received.await())
     }
 
     @Test
@@ -268,10 +282,10 @@ class EpubReaderBridgeAndControlsTest {
         val webView = mockk<WebView>(relaxed = true)
         var paginatedStarts = 0
 
-        initiateTtsPlayback(RenderMode.VERTICAL_SCROLL, webView) { paginatedStarts++ }
-        initiateTtsPlayback(RenderMode.PAGINATED, webView) { paginatedStarts++ }
+        initiateTtsPlayback(RenderMode.VERTICAL_SCROLL, webView, 12L) { paginatedStarts++ }
+        initiateTtsPlayback(RenderMode.PAGINATED, webView, 12L) { paginatedStarts++ }
 
-        verify { webView.evaluateJavascript("javascript:TtsBridgeHelper.extractAndRelayText();", null) }
+        verify { webView.evaluateJavascript("javascript:TtsBridgeHelper.extractAndRelayText('12');", null) }
         assertEquals(1, paginatedStarts)
     }
 

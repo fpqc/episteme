@@ -119,6 +119,8 @@ const val KEY_TOTAL_CHAPTERS = "KEY_TOTAL_CHAPTERS"
 const val KEY_CONTINUE_SESSION = "KEY_CONTINUE_SESSION"
 const val KEY_BOOK_ID = "KEY_BOOK_ID"
 const val KEY_PAGE_INDEX = "KEY_PAGE_INDEX"
+internal val READER_SYNC_TRANSPORT get() = ttsSessionCommand("com.aryan.reader.tts.READER_SYNC_TRANSPORT")
+internal const val KEY_READER_REQUEST = "reader_request"
 internal const val KEY_START_PAUSED = "KEY_START_PAUSED"
 const val KEY_START_CHUNK_INDEX = "KEY_START_CHUNK_INDEX"
 
@@ -612,6 +614,7 @@ class TtsPlaybackManager(
         )
         val availableSessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
             .add(START_TTS_COMMAND)
+            .add(READER_SYNC_TRANSPORT)
             .add(STOP_TTS_COMMAND)
             .add(CHANGE_SPEAKER_COMMAND)
             .add(CHANGE_TTS_MODE_COMMAND)
@@ -665,7 +668,20 @@ class TtsPlaybackManager(
         args: Bundle
     ): ListenableFuture<SessionResult> {
         when (customCommand) {
+            READER_SYNC_TRANSPORT -> {
+                if (bookId == args.getString(KEY_BOOK_ID) && _ttsState.value.playbackSource == "READER") {
+                    if (args.getBoolean("play")) {
+                        if (ReaderSpeechRequests.valid(args.getLong(KEY_READER_REQUEST)) &&
+                            !readerSuppressesPlayback() && !directLocalAudioFocusManager.isInterruptionActive()) {
+                            playFromTransport()
+                        }
+                    } else pauseFromTransport()
+                }
+            }
             START_TTS_COMMAND -> {
+                if (args.containsKey(KEY_READER_REQUEST) && !ReaderSpeechRequests.valid(args.getLong(KEY_READER_REQUEST))) {
+                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                }
                 val chunks = args.getStringArrayList(KEY_TEXT_CHUNKS) ?: emptyList()
                 Timber.d("TtsService: START command received. Size: ${chunks.size}")
                 Timber.tag(TTS_NOTIFICATION_DIAG_TAG).i(
@@ -714,6 +730,7 @@ class TtsPlaybackManager(
                 handleStartTts(richChunks, speakerId, bookId, bookTitle, chapterTitle, coverImageUri, chapterIndex, totalChapters, pageIndex, startChunkIndex, ttsMode, playbackSource, args)
             }
             STOP_TTS_COMMAND -> {
+                notifyReaderStop()
                 Timber.d("Received STOP command.")
                 Timber.tag(TTS_NOTIFICATION_DIAG_TAG).i("STOP command received.")
                 handleStopTts(userInitiated = true)
@@ -838,6 +855,7 @@ class TtsPlaybackManager(
     }
 
     fun pauseFromTransport() {
+        localTtsInterruptionState = LocalTtsInterruptionState()
         logMediaTransport("tts-transport-pause", mediaTransportSnapshot())
         if (!isDirectLocalPlayback()) {
             player.pause()
@@ -859,7 +877,25 @@ class TtsPlaybackManager(
         )
     }
 
+    private var readerLoadRequest: Long? = null
+
+    private fun visibleReader() = ReaderSpeechRequests.reader(bookId, _ttsState.value.playbackSource)
+    fun readerSuppressesPlayback() = visibleReader()?.suppressPlayback == true
+    fun readerConsumesPlay() = visibleReader()?.externalPlay() == true
+    fun notifyReaderPause() {
+        if (_ttsState.value.playbackSource == "READER") {
+            ReaderSpeechRequests.invalidate()
+            visibleReader()?.pause()
+        }
+    }
+    private fun notifyReaderStop() {
+        if (_ttsState.value.playbackSource == "READER") {
+            ReaderSpeechRequests.stop(visibleReader())
+        }
+    }
+
     fun stopFromTransport() {
+        notifyReaderStop()
         logMediaTransport("tts-transport-stop", mediaTransportSnapshot())
         // Transport stop (notification dismissal, headset stop) terminates the complete session
         // for every playback mode so audio can never outlive its session or notification.
@@ -1405,6 +1441,10 @@ class TtsPlaybackManager(
     }
 
     override fun onLocalTtsInterruptionBegan() {
+        if (_ttsState.value.playbackSource == "READER") {
+            ReaderSpeechRequests.interruptedBook = bookId
+            visibleReader()?.interruption(true)
+        }
         scope.launch(Dispatchers.Main) {
             if (!isDirectLocalPlayback()) return@launch
             val transition = localTtsInterruptionState.reduce(
@@ -1422,7 +1462,21 @@ class TtsPlaybackManager(
         }
     }
 
+    override fun onLocalTtsFocusLost() {
+        // The focus listener runs on the main looper. Invalidate queued utterances before
+        // an engine completion can advance the chunk or request focus again.
+        if (!isDirectLocalPlayback()) return
+        notifyReaderPause()
+        ReaderSpeechRequests.interruptedBook = null
+        visibleReader()?.interruption(false)
+        val transition = localTtsInterruptionState.reduce(LocalTtsInterruptionEvent.PermanentLoss)
+        localTtsInterruptionState = transition.state
+        if (transition.action == LocalTtsInterruptionAction.PAUSE) pauseLocalSpeech()
+    }
+
     override fun onLocalTtsInterruptionEnded(canResume: Boolean) {
+        ReaderSpeechRequests.interruptedBook = null
+        visibleReader()?.interruption(false)
         scope.launch(Dispatchers.Main) {
             val transition = localTtsInterruptionState.reduce(
                 LocalTtsInterruptionEvent.Ended(systemAllowsResume = canResume)
@@ -1433,6 +1487,7 @@ class TtsPlaybackManager(
                 "tts-interruption-ended",
                 "canResume=$canResume action=${transition.action} ${mediaTransportSnapshot()}"
             )
+            if (readerSuppressesPlayback()) return@launch
             if (transition.action == LocalTtsInterruptionAction.RESUME) {
                 playFromTransport()
             } else if (canResume && pendingLocalSpeak != null) {
@@ -1565,6 +1620,7 @@ class TtsPlaybackManager(
             handleStopTts(clearState = false)
         }
 
+        readerLoadRequest = args.getLong(KEY_READER_REQUEST).takeIf { args.containsKey(KEY_READER_REQUEST) }
         val startGeneration = advancePlaybackGeneration()
         logChunkNav(
             "start-session",
@@ -1629,13 +1685,14 @@ class TtsPlaybackManager(
 
         currentAuthToken = authToken
         val resolvedStartChunkIndex = resolveTtsStartChunkIndex(startChunkIndex, chunks.size)
-        val startPaused = args.getBoolean(KEY_START_PAUSED, false)
+        val startPaused = args.getBoolean(KEY_START_PAUSED, false) || readerSuppressesPlayback()
         if (ttsMode == TtsMode.BASE) {
             if (startPaused) {
                 localResumeOffset = 0
                 localLatestRangeOffset = 0
                 publishLocalChunkState(resolvedStartChunkIndex, isLoading = false, isPlaying = false)
             } else startLocalChunk(resolvedStartChunkIndex, 0, startGeneration)
+            readerLoadRequest?.let { visibleReader()?.ready(it) }
             return
         }
         preparationJob = scope.launch {
@@ -2008,7 +2065,10 @@ class TtsPlaybackManager(
                 if (startAtPosition > 0) {
                     player.seekTo(startAtPosition)
                 }
-                player.playWhenReady = playWhenReady
+                val shouldPlay = playWhenReady && !readerSuppressesPlayback() &&
+                    readerLoadRequest?.let(ReaderSpeechRequests::valid) != false
+                player.playWhenReady = shouldPlay
+                readerLoadRequest?.let { visibleReader()?.ready(it) }
                 val prepareElapsedMs = System.currentTimeMillis() - prepStartTime
                 Timber.tag("TTS_CLOUD_DIAG").i("ExoPlayer setMediaItem & prepare called in ${prepareElapsedMs}ms")
                 if (currentTtsMode == TtsMode.BASE) {
@@ -2027,7 +2087,7 @@ class TtsPlaybackManager(
                 )
                 _ttsState.update { it.copy(
                     isLoading = false,
-                    isPlaying = playWhenReady,
+                    isPlaying = shouldPlay,
                     currentText = updatedChunk.text,
                     chapterTitle = chapterTitle,
                     chapterIndex = chapterIndex,
@@ -2111,6 +2171,7 @@ class TtsPlaybackManager(
         preparationJob?.cancel()
         wordTrackingJob?.cancel()
         if (userInitiated) directLocalTtsPlayer.shutdown() else directLocalTtsPlayer.stop()
+        ReaderSpeechRequests.interruptedBook = null
         directLocalAudioFocusManager.abandonFocus()
         directLocalPlaybackAnchor.pause()
         localTtsInterruptionState = LocalTtsInterruptionState()

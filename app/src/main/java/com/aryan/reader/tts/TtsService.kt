@@ -426,6 +426,8 @@ private class TtsSessionPlayer(
     private val localIsPlaying: () -> Boolean,
     private val localPlayWhenReady: () -> Boolean,
     private val localPlaybackState: () -> Int,
+    private val readerConsumesPlay: () -> Boolean,
+    private val notifyReaderPause: () -> Unit,
     private val playDirectLocal: () -> Unit,
     private val pauseDirectLocal: () -> Unit,
     private val stopDirectLocal: () -> Unit,
@@ -540,11 +542,16 @@ private class TtsSessionPlayer(
         return builder.build()
     }
 
+    override fun setPlayWhenReady(playWhenReady: Boolean) {
+        if (playWhenReady) play() else pause()
+    }
+
     override fun play() {
         logMediaTransport(
             "tts-session-player-play",
             "directLocal=${isDirectLocalPlayback()} localPlaying=${localIsPlaying()} ${playerTransportSnapshot(this)}"
         )
+        if (readerConsumesPlay()) return
         if (isDirectLocalPlayback()) playDirectLocal() else super.play()
     }
 
@@ -553,6 +560,7 @@ private class TtsSessionPlayer(
             "tts-session-player-pause",
             "directLocal=${isDirectLocalPlayback()} localPlaying=${localIsPlaying()} ${playerTransportSnapshot(this)}"
         )
+        notifyReaderPause()
         if (isDirectLocalPlayback()) pauseDirectLocal() else super.pause()
     }
 
@@ -1722,6 +1730,8 @@ class TtsService : MediaSessionService() {
                     playbackManager.localPlaybackState() == Player.STATE_BUFFERING
             },
             localPlaybackState = playbackManager::localPlaybackState,
+            readerConsumesPlay = playbackManager::readerConsumesPlay,
+            notifyReaderPause = playbackManager::notifyReaderPause,
             playDirectLocal = playbackManager::playFromTransport,
             pauseDirectLocal = playbackManager::pauseFromTransport,
             stopDirectLocal = playbackManager::stopFromTransport,

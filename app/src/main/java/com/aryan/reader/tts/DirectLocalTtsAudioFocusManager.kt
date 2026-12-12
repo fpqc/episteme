@@ -30,6 +30,7 @@ internal fun resolveDirectLocalTtsFocusChange(focusChange: Int): DirectLocalTtsF
 internal interface DirectLocalTtsAudioFocusListener {
     fun onLocalTtsInterruptionBegan()
     fun onLocalTtsInterruptionEnded(canResume: Boolean)
+    fun onLocalTtsFocusLost()
     fun onLocalTtsOutputBecameNoisy()
 }
 
@@ -128,7 +129,7 @@ internal class DirectLocalTtsAudioFocusManager(
                 Timber.tag(TTS_LOCAL_SPEAK_DIAG_TAG).i("focus-permanent-loss")
                 logMediaTransport("tts-focus-permanent-loss", "focusChange=$focusChange")
                 abandonFocus()
-                listener.onLocalTtsInterruptionEnded(canResume = false)
+                listener.onLocalTtsFocusLost()
             }
             null -> logMediaTransport("tts-focus-ignored", "focusChange=$focusChange change=unknown")
         }

@@ -5,6 +5,7 @@ data class LocalTtsInterruptionState(
 )
 
 sealed interface LocalTtsInterruptionEvent {
+    data object PermanentLoss : LocalTtsInterruptionEvent
     data class Began(val playbackWasActive: Boolean) : LocalTtsInterruptionEvent
     data class Ended(val systemAllowsResume: Boolean) : LocalTtsInterruptionEvent
     data class OutputBecameNoisy(val playbackWasActive: Boolean) : LocalTtsInterruptionEvent
@@ -24,6 +25,10 @@ data class LocalTtsInterruptionTransition(
 fun LocalTtsInterruptionState.reduce(
     event: LocalTtsInterruptionEvent,
 ): LocalTtsInterruptionTransition = when (event) {
+    LocalTtsInterruptionEvent.PermanentLoss -> LocalTtsInterruptionTransition(
+        state = LocalTtsInterruptionState(),
+        action = LocalTtsInterruptionAction.PAUSE,
+    )
     is LocalTtsInterruptionEvent.Began -> LocalTtsInterruptionTransition(
         state = copy(resumeWhenInterruptionEnds = event.playbackWasActive),
         action = if (event.playbackWasActive) {

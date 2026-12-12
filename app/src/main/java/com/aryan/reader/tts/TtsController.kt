@@ -220,7 +220,8 @@ class TtsController(context: Context) : Player.Listener {
         ttsMode: TtsPlaybackManager.TtsMode,
         playbackSource: String = "READER",
         authToken: String? = null,
-        startPaused: Boolean = false
+        startPaused: Boolean = false,
+        readerRequest: Long? = null
     ) {
         if (chunks.isEmpty()) {
             Timber.w("TtsController: start called with empty chunks!")
@@ -251,6 +252,7 @@ class TtsController(context: Context) : Player.Listener {
             chapterIndex?.let { putInt(KEY_CHAPTER_INDEX, it) }
             totalChapters?.let { putInt(KEY_TOTAL_CHAPTERS, it) }
             pageIndex?.let { putInt(KEY_PAGE_INDEX, it) }
+            readerRequest?.let { putLong(KEY_READER_REQUEST, it) }
             putBoolean(KEY_START_PAUSED, startPaused)
             putInt(KEY_START_CHUNK_INDEX, startChunkIndex)
             putBoolean(KEY_CONTINUE_SESSION, continueSession)
@@ -272,6 +274,14 @@ class TtsController(context: Context) : Player.Listener {
         }
     }
 
+    internal fun syncTransport(bookId: String, play: Boolean) {
+        mediaController?.sendCustomCommand(READER_SYNC_TRANSPORT, Bundle().apply {
+            putString(KEY_BOOK_ID, bookId)
+            putLong(KEY_READER_REQUEST, ReaderSpeechRequests.current())
+            putBoolean("play", play)
+        })
+    }
+
     fun pause() {
         mediaController?.pause()
     }
@@ -282,6 +292,10 @@ class TtsController(context: Context) : Player.Listener {
 
     fun stop(onStopped: () -> Unit = {}) {
         Timber.d("UI sending STOP command.")
+        ReaderSpeechRequests.stop(ReaderSpeechRequests.reader(
+            _ttsState.value.bookId ?: pendingStartArgs?.getString(KEY_BOOK_ID),
+            pendingStartArgs?.getString(KEY_PLAYBACK_SOURCE) ?: _ttsState.value.playbackSource
+        ))
         pendingStartArgs = null
         _ttsState.value = _ttsState.value.copy(
             isPlaying = false,
