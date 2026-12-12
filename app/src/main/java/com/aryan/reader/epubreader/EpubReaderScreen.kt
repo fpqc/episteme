@@ -4682,12 +4682,22 @@ fun EpubReaderHost(
             recordEpubJumpFn = ::recordEpubJump,
             bottomToolbarEmpty = bottomBarTools.isEmpty(),
             onOverviewPageSelected = if (pageOverviewOpen) { spread ->
-                val changeSpeech = isTtsSessionActive && syncSpeechOnTurn && overviewOrigin != null &&
-                    spread != overviewOrigin && isActiveReaderTtsForCurrentBook()
                 scope.launch {
                     paginatedPagerState.scrollToPage(spread)
+                    if (!showBars) return@launch
+                    val origin = overviewOrigin
+                    val resumeSpeech = resumeOnOverviewSelection
                     showBars = false
-                    if (changeSpeech) startPaginatedSpeech(spreadToBookPage(spread), startPaused = !resumeOnOverviewSelection)
+                    if (origin != null && syncSpeechOnTurn && !userStoppedTts &&
+                        isActiveReaderTtsForCurrentBook() && !ttsState.sessionEndedByStop &&
+                        !ttsState.sessionFinished && !listenUi.readAloudBlocked
+                    ) {
+                        if (spread != origin) {
+                            startPaginatedSpeech(spreadToBookPage(spread), startPaused = !resumeSpeech)
+                        } else if (resumeSpeech) {
+                            ttsController.resume()
+                        }
+                    }
                 }
             } else null,
             turnReaderPage = turnReaderPage,
