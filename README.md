@@ -27,6 +27,10 @@ Both demos were recorded in the Android reader on a Pixel 11 Pro XL using *Notes
 
 Doxa also adds Read Aloud Sync. Turn it on to resume speech at the first visible words after a manual page turn.
 
+[![Read Aloud Sync in Alice’s Adventures in Wonderland](docs/demos/read-aloud-sync.jpg)](docs/demos/read-aloud-sync.mp4?raw=1)
+
+In this [16-second demo with sound](docs/demos/read-aloud-sync.mp4?raw=1), a long press starts Alice’s opening paragraph. A tap on the right edge turns the page, and the narrator picks up mid-sentence at “either a waistcoat-pocket.” The gold circles show both touches.
+
 ## Core Features from upstream
 
 * **Formats:** PDF, EPUB, MOBI/AZW3, FB2, DOCX, ODT/FODT, TXT, Markdown, HTML, and comic archives.
